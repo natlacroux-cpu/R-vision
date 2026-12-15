@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#102b46"><meta name="description" content="Révise les matières de Première générale, hors connexion après installation.">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="stylesheet" href="styles.css">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="styles.css">
   <title>Cap Première — révisions</title>
 </head>
 <body>
@@ -11,6 +11,6 @@
   <main id="app" tabindex="-1"></main>
   <nav class="bottomnav" aria-label="Navigation principale"><a href="#home">⌂<span>Accueil</span></a><a href="#progress">◷<span>Progrès</span></a><a href="#evaluations">✓<span>Évaluations</span></a></nav>
   <dialog id="prefs"><form method="dialog"><div class="dialoghead"><h2>Préférences</h2><button class="iconbtn" aria-label="Fermer">×</button></div><label class="toggle"><input id="prefHints" type="checkbox"> Afficher les indices</label><label class="toggle"><input id="prefTips" type="checkbox"> Afficher les astuces</label><label class="toggle"><input id="prefExplain" type="checkbox" checked> Explications détaillées</label><label class="toggle"><input id="prefImmediate" type="checkbox"> Correction immédiate</label><label class="field">Difficulté<select id="prefDifficulty"><option>Découverte</option><option selected>Intermédiaire</option><option>Avancé</option></select></label><p class="muted">Les choix et les résultats sont conservés sur cet appareil.</p><button class="primary">Terminer</button></form></dialog>
-  <script src="app.js"></script>
+  <script src="content.js"></script><script src="app.js"></script>
 </body></html>
 
