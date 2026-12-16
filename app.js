@@ -354,8 +354,8 @@ function makeFreshBank(id,chapter,evaluation,difficulty){
     const q=bank[i];
     if(q.choices&&q.a){bank[i]={...q,choices:null,shortAnswer:true,q:q.q+' Écris ta réponse.'};typed++}
   }
-  const points=18/bank.length;
-  return bank.map(q=>({...q,points:Math.round(points*100)/100}));
+  const unit=Math.round((18/bank.length)*100)/100;
+  return bank.map((q,i)=>({...q,points:i===bank.length-1?Math.round((18-unit*(bank.length-1))*100)/100:unit}));
 }
 function checkAnswer(){
   const q=currentQuiz.bank[currentQuiz.i],typed=$('#answerInput')?.value||'',user=currentQuiz.selected||typed.trim();
