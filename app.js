@@ -759,3 +759,49 @@ function saveSubjectQuiz(id,evaluation){
   save();alert('Questionnaire enregistré sur cet appareil.');renderSubject(id,undefined)
 }
 function startSavedQuiz(savedId){const saved=(data.savedQuizzes||[]).find(q=>q.id===savedId);if(saved)beginQuiz(saved.subject,saved.chapter||null,saved.evaluation,saved.difficulty,saved.bank)}
+
+
+/* Compléments pédagogiques : discriminant et tableaux du second degré. */
+const courseVersionsBeforeQuadraticTables=courseVersions;
+courseVersions=function(s,chapter,lesson,docs){
+  const versions=courseVersionsBeforeQuadraticTables(s,chapter,lesson,docs);
+  if(s.id!=='maths'||!/polyn[oô]mes? du second degr[eé]|second degr[eé]/i.test(chapter))return versions;
+  const explanation=`
+## Comprendre le discriminant Δ
+Un trinôme s’écrit f(x)=ax²+bx+c, avec a différent de 0. Les lettres a, b et c sont les nombres qui accompagnent x², x et le terme seul. Attention aux signes : dans 2x²−3x−2, a=2, b=−3 et c=−2.
+Le discriminant est le nombre Δ=b²−4ac. Il compare les termes du trinôme pour savoir combien l’équation ax²+bx+c=0 a de solutions réelles. Ce n’est pas une nouvelle inconnue : c’est un calcul fait à partir de a, b et c.
+• Si Δ>0, il y a deux racines : x₁=(−b−√Δ)/(2a) et x₂=(−b+√Δ)/(2a).
+• Si Δ=0, les deux racines se confondent : x₀=−b/(2a). On dit racine double.
+• Si Δ<0, il n’y a aucune racine réelle.
+Exemple : pour 2x²−3x−2=0, a=2, b=−3 et c=−2. Δ=(−3)²−4×2×(−2)=9+16=25. Comme Δ>0, il y a deux racines : (3−5)/4=−1/2 et (3+5)/4=2. Vérification : le trinôme vaut 0 pour x=−1/2 et x=2.
+Méthode anti-erreur : écris d’abord Δ=(−3)²−4×2×(−2), puis calcule. Les parenthèses empêchent de perdre le signe négatif.
+
+## Tableau de signes du trinôme
+Quand Δ>0 et que les racines sont x₁<x₂, le trinôme a le signe de a à l’extérieur des racines et le signe contraire entre elles. Aux racines, il vaut 0. Si a>0, la parabole est tournée vers le haut : +, 0, −, 0, +. Si a<0, les signes sont inversés : −, 0, +, 0, −.
+Exemple : f(x)=2x²−3x−2=2(x+1/2)(x−2). Les racines sont −1/2 et 2, et a=2>0. Tableau, de gauche à droite :
+x : (−∞ ; −1/2) | −1/2 | (−1/2 ; 2) | 2 | (2 ; +∞)
+f(x) : + | 0 | − | 0 | +
+Pour résoudre f(x)≥0, on lit les zones avec + et les zéros : x≤−1/2 ou x≥2. Pour f(x)<0, on garde seulement l’intervalle ouvert (−1/2 ; 2).
+
+## Tableau de variations du trinôme
+Le sommet de la parabole a pour abscisse α=−b/(2a), et son ordonnée β=f(α). Si a>0, la parabole descend jusqu’au sommet puis remonte : f décroît puis croît, et β est le minimum. Si a<0, elle monte puis descend : f croît puis décroît, et β est le maximum.
+Exemple : f(x)=2x²−3x−2. α=−(−3)/(2×2)=3/4 et β=f(3/4)=−25/8. Le tableau indique une décroissance jusqu’à x=3/4, puis une croissance ; la valeur minimale est −25/8.
+Exemple concret : la hauteur d’une arche ou la trajectoire idéale d’un ballon peut être modélisée par une parabole. Le sommet donne alors la hauteur maximale si a<0. Le tableau de variations indique où la hauteur augmente puis diminue.
+
+## À ne pas confondre
+Le tableau de signes répond à « où le trinôme est-il positif, nul ou négatif ? ». Le tableau de variations répond à « où la fonction monte ou descend, et quelle valeur atteint-elle au sommet ? ». Le premier utilise les racines ; le second utilise le sommet.`;
+  return versions.map(v=>({...v,body:v.title==='Cours expliqué pas à pas'?v.body+'\n\n'+explanation:v.title==='Fiche de notions'?v.body+'\n\nΔ=b²−4ac : le signe de Δ donne le nombre de racines réelles.\nTableau de signes : signe de a à l’extérieur des deux racines, signe opposé entre elles.\nTableau de variations : le sommet est en α=−b/(2a) ; la fonction descend puis monte si a>0, monte puis descend si a<0.':v.body}));
+};
+const questionsForChapterBeforeQuadraticTables=questionsForChapter;
+questionsForChapter=function(id,chapter){
+  const pool=questionsForChapterBeforeQuadraticTables(id,chapter)||[];
+  if(id!=='maths'||!/polyn[oô]mes? du second degr[eé]|second degr[eé]/i.test(chapter))return pool;
+  const roots=[[-2,3],[-1,4],[1,5]][qrand(0,2)],r1=roots[0],r2=roots[1],a=qrand(1,3),b=-a*(r1+r2),c=a*r1*r2;
+  const signAnswer=a>0?'+,0,-,0,+':'-,0,+,0,-';
+  pool.push({q:'On étudie f(x)='+polyText(a,b,c)+'. Complète son tableau de signes, de gauche à droite, sur les intervalles séparés par ses deux racines. Écris cinq signes séparés par des virgules.',a:signAnswer,accepted:[signAnswer.replaceAll(',',' '),signAnswer.replaceAll(',',';')],shortAnswer:true,isCalculation:true,hint:'Trouve d’abord les deux racines. À l’extérieur, le trinôme a le signe de a ; entre les racines, le signe opposé.',ex:'Les racines sont '+r1+' et '+r2+'. Comme a='+a+(a>0+''?'':'')+', le signe à l’extérieur est '+(a>0?'positif':'négatif')+' et il s’inverse entre les racines. Aux racines, le trinôme vaut 0.'});
+  const alpha=qrand(-2,3),aa=[1,2,3][qrand(0,2)],beta=qrand(-5,5),low=alpha-2,high=alpha+2,minmax=aa>0?'minimum':'maximum';
+  const extremum=aa>0?beta:beta,edge=aa*4+beta;
+  pool.push({q:'Une rampe a pour hauteur f(x)='+aa+'(x−('+alpha+'))²+('+beta+'), pour x entre '+low+' et '+high+'. Complète le tableau de variations en indiquant les trois valeurs de f aux bornes puis au sommet, dans l’ordre '+low+', '+alpha+', '+high+'. Sépare-les par des virgules.',a:edge+', '+extremum+', '+edge,accepted:[edge+'; '+extremum+'; '+edge,edge+' '+extremum+' '+edge],shortAnswer:true,isCalculation:true,hint:'La forme canonique donne directement le sommet ('+alpha+' ; '+beta+'). Remplace x par chaque valeur demandée pour calculer les trois hauteurs.',ex:'Le sommet est ('+alpha+' ; '+beta+'), donc f('+alpha+')='+beta+'. Aux deux bornes, (x−('+alpha+'))²=4, donc f='+aa+'×4+('+beta+')='+edge+'. Comme a='+aa+'>0, la fonction décroît puis croît et son minimum est '+beta+'.'});
+  pool.push({q:'Pour g(x)=−2(x−3)²+7, complète le sens de variation : de x<3 à x=3, puis de x=3 vers x>3. Réponds par « croissante » ou « décroissante » dans cet ordre.',a:'croissante, décroissante',accepted:['croissante puis décroissante','croissante; décroissante'],shortAnswer:true,isCalculation:true,hint:'Le coefficient devant le carré est négatif : la parabole est tournée vers le bas.',ex:'Le sommet est en x=3 et le coefficient −2 est négatif. La fonction monte jusqu’au sommet, puis descend : elle est croissante puis décroissante.'});
+  return pool;
+};
