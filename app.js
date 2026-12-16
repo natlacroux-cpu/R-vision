@@ -128,3 +128,94 @@ function installOrHelp(){if(deferredPrompt){$('#install').click();return}if(/iph
 function renderLesson(s,c){const lesson=lessons[s.id]?.[c],key=courseKey(s.id,c),docs=docsFor(s.id,c);activeDocIndex=Math.min(activeDocIndex,Math.max(0,docs.length-1));const current=docs[activeDocIndex]||{name:'Mon cours',text:''},versions=courseVersions(s,c,lesson,docs),vi=Math.min(activeCourseVersion,versions.length-1),version=versions[vi],reminders=getReminders().filter(r=>r.subject===s.id&&r.chapter===c&&!r.done);$('#app').innerHTML=`<div class="crumb"><a href="#home">Accueil</a>　›　<a href="#subject/${s.id}">${esc(s.name)}</a>　›　${esc(c)}</div><section class="pagehead"><div><span class="eyebrow">COURS & RÉVISIONS · ${esc(s.name)}</span><h1>${esc(c)}</h1><p>${docs.length} document(s) · cours, questionnaire, carte mentale et rappel</p></div></section><div class="tabs">${versions.map((v,i)=>`<button class="tab ${i===vi?'active':''}" onclick="chooseCourseVersion(${i},'${s.id}','${esc(c)}')">${esc(v.title)}</button>`).join('')}<button class="tab" onclick="document.querySelector('#mindmapPanel').scrollIntoView({behavior:'smooth'})">🧠 Carte mentale</button></div><article class="lesson"><h2>${esc(version.title)}</h2><pre style="white-space:pre-wrap;font:inherit;line-height:1.75">${esc(version.body)}</pre>${!lesson&&!docs.length?'<p class="notice">Cette trame est une aide à la révision, pas un cours officiel complet. Vérifie les notions avec le cours de ton professeur.</p>':''}</article><article class="lesson" style="margin-top:14px"><h2>Mes documents</h2><p>Ajoute autant de .txt ou .md que l’espace de stockage de ton appareil le permet. Pour Word ou PDF, copie-colle le texte.</p><label class="field">Importer un ou plusieurs documents<input type="file" multiple accept=".txt,.md,.markdown,text/plain,text/markdown" onchange="importMultipleFiles(this,'${s.id}','${esc(c)}')"></label><div class="actions">${docs.map((d,i)=>`<button class="tab ${i===activeDocIndex?'active':''}" onclick="selectDoc(${i},'${s.id}','${esc(c)}')">📄 ${esc(d.name)}</button>`).join('')}<button class="secondary" onclick="addEmptyDoc('${s.id}','${esc(c)}')">＋ Nouveau document</button></div><input id="docIndex" type="hidden" value="${activeDocIndex}"><label class="field">Nom du document<input id="docName" class="answer" value="${esc(current.name)}" maxlength="100"></label><textarea id="personalCourse" class="answer" rows="9" placeholder="Colle ici le texte de ce cours…">${esc(current.text)}</textarea><div class="actions"><button class="primary" onclick="saveActiveDoc('${s.id}','${esc(c)}')">Enregistrer</button><button class="primary" onclick="saveDoc('${s.id}','${esc(c)}',Number($('#docIndex').value),$('#personalCourse').value,$('#docName').value);startPersonalQuiz('${s.id}','${esc(c)}')">Questionnaire sur ce chapitre</button></div><p class="muted">Le questionnaire puise dans tous les documents de ce chapitre. Les questions et leur ordre varient selon le texte fourni.</p></article><article class="lesson" id="mindmapPanel" style="margin-top:14px"><h2>Carte mentale · ${esc(c)}</h2>${mindMapHTML(s.id,c,lesson,docs)}</article><article class="lesson" style="margin-top:14px"><h2>Rappel de révision</h2><p>Programme un rappel pour revenir à ce thème. Il apparaîtra sur l’accueil à la date choisie.</p><div class="actions"><input id="reminderDate" class="answer" type="datetime-local"><button class="secondary" onclick="addReminder('${s.id}','${esc(c)}')">＋ Programmer un rappel</button></div>${reminders.map(r=>`<p class="muted">🔔 ${new Date(r.when).toLocaleString('fr-FR')}　<button class="secondary" onclick="completeReminder(${r.id})">Marquer comme fait</button></p>`).join('')}<p class="muted">Le rappel s’affiche à l’ouverture du site ; il ne déclenche pas de notification si le navigateur est fermé.</p></article><div class="actions"><button class="secondary" onclick="markDone('${s.id}','${esc(c)}')">${data.done.some(d=>d.subject===s.id&&d.chapter===c)?'Chapitre travaillé ✓':'Marquer comme travaillé'}</button></div>`}
 function renderSubject(id,chapter=''){if(chapter){renderLesson(subj(id),chapter);return}const s=subj(id);const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab')||activeTab;activeTab=tab;$('#app').innerHTML=`<div class="crumb"><a href="#home">Accueil</a>　›　${esc(s.name)}</div><section class="pagehead"><div><span class="eyebrow">${esc(s.kind)}</span><h1>${s.icon} ${esc(s.name)}</h1><p>${esc(s.desc)} · ${doneFor(id)} chapitre(s) travaillé(s)</p></div><span class="pill">${pct(id)}% parcouru</span></section><div class="tabs"><button class="tab ${tab==='cours'?'active':''}" onclick="setTab('${id}','cours')">📖 Cours</button><button class="tab ${tab==='exercices'?'active':''}" onclick="setTab('${id}','exercices')">✍️ Exercices</button><button class="tab ${tab==='evaluations'?'active':''}" onclick="setTab('${id}','evaluations')">📝 Évaluation</button></div><div id="tabcontent">${tab==='cours'?chapterList(s,id):quizStart(s,id,tab==='evaluations')}</div>`}
 
+
+
+/* Questionnaires par thème : variantes, bouton de démarrage et barème 18 + 2. */
+const baseQuestionsForChapter=questionsForChapter;
+function questionsForChapter(id,chapter){
+  const base=baseQuestionsForChapter(id,chapter),out=[];
+  for(const item of base){
+    const original=item.q||'',variants=[];
+    let m=original.match(/(?:définition\s*:\s*|nomme-t-on\s*:\s*)[«"](.+?)[»"]\s*\??$/i);
+    if(m){const d=m[1];variants.push("Quel terme désigne « "+d+" » ?","Retrouve la notion décrite ici : « "+d+" »","Comment appelle-t-on ce qui est défini ainsi : « "+d+" » ?")}
+    else if(/résume le mieux/i.test(original)){variants.push("Quelle est l’idée essentielle à retenir sur « "+chapter+" » ?","Choisis le résumé le plus juste du thème « "+chapter+" ».")}
+    else if(/démarche|méthode/i.test(original)){variants.push("Quelle méthode appliquer pour travailler « "+chapter+" » ?","Pour réussir un exercice sur « "+chapter+" », quelle démarche choisir ?")}
+    else if(/exemple/i.test(original)){variants.push("Quel exemple concret permet d’illustrer « "+chapter+" » ?","Quelle situation correspond à l’exemple étudié dans « "+chapter+" » ?")}
+    if(!variants.length)variants.push("Dans le thème « "+chapter+" », "+original.charAt(0).toLocaleLowerCase('fr')+original.slice(1),"À propos de « "+chapter+" » : "+original);
+    variants.forEach((q,i)=>out.push({...item,q,variantIndex:i}));
+  }
+  return out.length?out:base;
+}
+function makeFreshBank(id,chapter,evaluation,difficulty){
+  let pool=chapter?questionsForChapter(id,chapter):questionsForSubject(id);
+  const oldAttempt=data.scores.filter(x=>x.subject===id&&(!chapter||x.chapter===chapter)).slice(-1)[0];
+  if(oldAttempt?.answers?.length){const old=new Set(oldAttempt.answers.map(a=>a.q));pool.sort((a,b)=>Number(old.has(a.q))-Number(old.has(b.q)))}
+  pool.sort(()=>Math.random()-.5);
+  const bank=pool.slice(0,Math.min(questionCount(difficulty),pool.length));
+  if(!bank.length)return[];
+  const written=bank.findIndex(q=>q.a&&String(q.a).length<240);
+  if(written>=0){const q=bank[written];bank[written]={...q,choices:null,shortAnswer:true,q:"Réponds en une phrase : "+q.q}}
+  const knowledge=18/Math.max(1,bank.length);
+  return bank.map(q=>({...q,points:Math.round(knowledge*100)/100}));
+}
+function scoreWriting(answer){
+  const text=String(answer||'').trim();
+  if(!text)return{spelling:0,presentation:0,total:0,notes:['Aucune réponse rédigée : 0/2 en expression écrite.']};
+  let spelling=1,presentation=1;const notes=[];
+  if(/\b(\p{L}{2,})\s+\1\b/iu.test(text)||/\s{2,}/.test(text)){spelling-=.35;notes.push('mot répété ou espaces en trop')}
+  if(/\b(sa va|comme meme|j'ai était|ils était|ces pour|a la place de)\b/i.test(text)){spelling-=.5;notes.push('une faute fréquente repérée')}
+  if(!/^[A-ZÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸÆŒ]/u.test(text)){presentation-=.4;notes.push('commence ta phrase par une majuscule')}
+  if(!/[.!?…]$/.test(text)){presentation-=.4;notes.push('termine ta phrase par une ponctuation')}
+  if(text.length<18){presentation-=.2;notes.push('développe un peu ta réponse')}
+  spelling=Math.max(0,Math.round(spelling*100)/100);presentation=Math.max(0,Math.round(presentation*100)/100);
+  return{spelling,presentation,total:spelling+presentation,notes};
+}
+function beginQuiz(id,chapter,evaluation,difficulty,bank=null){
+  const questions=bank||makeFreshBank(id,chapter,evaluation,difficulty);
+  if(!questions.length){alert('Aucune question disponible pour ce thème.');return}
+  currentQuiz={id,chapter,bank:questions,i:0,correct:0,answers:[],evaluation,difficulty,selected:null};showQuestion();
+}
+function startPersonalQuiz(id,chapter){beginQuiz(id,chapter,false,data.prefs?.difficulty||'Intermédiaire')}
+function checkAnswer(){
+  const q=currentQuiz.bank[currentQuiz.i],typed=$('#answerInput')?.value||'',user=currentQuiz.selected||typed.trim();
+  const norm=x=>String(x??'').toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.,!?;:]/g,'').replace(/\s+/g,' ').trim();
+  const expected=norm(q.a),given=norm(user),correct=q.shortAnswer?(given===expected||given.includes(expected)):given===expected;
+  if(correct)currentQuiz.correct++;
+  currentQuiz.answers.push({q:q.q,user,correct,expected:q.a,explanation:q.ex||'',shortAnswer:!!q.shortAnswer});
+  const prefs=data.prefs||{};
+  if(prefs.immediate||currentQuiz.i===currentQuiz.bank.length-1){
+    $('#feedback').innerHTML='<div class="feedback '+(correct?'ok':'no')+'"><strong>'+(correct?'Bonne réponse !':'Ta réponse est à corriger.')+'</strong>'+(!correct?'<br>Réponse attendue : <b>'+esc(q.a)+'</b>':'')+(prefs.explain?'<br>'+esc(q.ex||'Relis la notion correspondante dans la fiche.'):'')+'</div>';
+    if(currentQuiz.i<currentQuiz.bank.length-1){const b=document.querySelector('.quiz .primary');b.textContent='Question suivante';b.onclick=nextQuestion;return}
+  }
+  nextQuestion();
+}
+function finishQuiz(){
+  const written=currentQuiz.answers.find(a=>a.shortAnswer),writing=scoreWriting(written?.user||'');
+  const knowledgePoints=currentQuiz.answers.reduce((n,a)=>n+(a.correct?(currentQuiz.bank.find(q=>q.q===a.q)?.points||0):0),0);
+  const grade20=Math.round(Math.min(20,knowledgePoints+writing.total)*100)/100,score=Math.round(grade20*5);
+  const record={id:Date.now(),subject:currentQuiz.id,chapter:currentQuiz.chapter||null,score,grade20,date:new Date().toISOString(),evaluation:currentQuiz.evaluation,difficulty:currentQuiz.difficulty,answers:currentQuiz.answers,errors:currentQuiz.answers.filter(a=>!a.correct),questions:currentQuiz.bank,maxPoints:20,knowledgePoints,writing};
+  data.scores.push(record);save();
+  const again=currentQuiz.chapter?"startPersonalQuiz('"+currentQuiz.id+"','"+esc(currentQuiz.chapter)+"')":"startSubjectQuiz('"+currentQuiz.id+"',"+currentQuiz.evaluation+")";
+  let html='<section class="quiz"><span class="eyebrow">'+(currentQuiz.evaluation?'ÉVALUATION TERMINÉE':'QUESTIONNAIRE TERMINÉ')+'</span><h2>'+grade20+'/20</h2><p>Connaissances : '+Math.round(knowledgePoints*100)/100+'/18 · Orthographe : '+writing.spelling+'/1 · Présentation : '+writing.presentation+'/1.</p><p class="muted">L’évaluation de l’orthographe est indicative et automatique ; relis aussi les mots soulignés par le correcteur de ton appareil.</p>';
+  if(writing.notes.length)html+='<p class="notice">'+writing.notes.map(esc).join(' · ')+'</p>';
+  html+=currentQuiz.answers.map(a=>{const q=currentQuiz.bank.find(x=>x.q===a.q);return '<div class="feedback '+(a.correct?'ok':'no')+'"><strong>'+(a.correct?'✓':'×')+' '+esc(a.q)+'</strong><br>Ta réponse : '+esc(a.user||'aucune réponse')+'<br>'+(!a.correct?'Réponse attendue : <b>'+esc(a.expected||q?.a||'')+'</b><br>':'')+esc(a.explanation||q?.ex||'Revois la notion dans le cours.')+'</div>'}).join('');
+  html+='<div class="actions"><button class="primary" onclick="'+again+'">Nouvelles questions</button><button class="secondary" onclick="saveFinishedQuiz()">Enregistrer cette série</button><button class="secondary" onclick="renderSubject(\''+currentQuiz.id+'\')">Retour à la matière</button></div></section>';
+  $('#tabcontent').innerHTML=html;
+}
+function saveChapterQuiz(id,chapter){
+  const difficulty=data.prefs?.difficulty||'Intermédiaire',bank=makeFreshBank(id,chapter,false,difficulty);
+  if(!bank.length){alert('Aucune question n’est disponible pour ce thème pour le moment.');return}
+  saveQuizBank(id,chapter,false,difficulty,bank,subj(id).name+' · '+chapter);
+  alert('Questionnaire de « '+chapter+' » enregistré. Tu peux aussi le démarrer directement.');
+  renderLesson(subj(id),chapter);
+}
+const topicQuizObserver=new MutationObserver(()=>{
+  const header=$('#app .pagehead'),id=location.hash.match(/^#subject\/([^/?]+)/)?.[1],chapter=location.hash.match(/^#subject\/[^/]+\/(.+)$/)?.[1];
+  if(!header||!id||!chapter||$('#topicQuestionnaires'))return;
+  let title;try{title=decodeURIComponent(chapter)}catch{title=chapter}
+  const saved=(data.savedQuizzes||[]).filter(q=>q.subject===id&&q.chapter===title);
+  const panel=document.createElement('section');panel.id='topicQuestionnaires';panel.className='evalcard';panel.style.margin='0 0 14px';
+  panel.innerHTML='<h2>Questionnaires · '+esc(title)+'</h2><p class="muted">Questions variées sur ce thème. La note est sur 20 : 18 points pour les connaissances et 2 pour l’expression écrite.</p><div class="actions"><button class="primary" onclick="startPersonalQuiz(\''+id+'\',\''+esc(title)+'\')">Commencer le questionnaire</button><button class="secondary" onclick="saveChapterQuiz(\''+id+'\',\''+esc(title)+'\')">Enregistrer une série</button></div>'+saved.map(q=>'<div class="reminderrow"><span>'+esc(q.title)+' · '+new Date(q.date).toLocaleDateString('fr-FR')+'</span><button class="secondary" onclick="startSavedQuiz('+q.id+')">Refaire</button></div>').join('');
+  header.after(panel);
+});
+topicQuizObserver.observe($('#app'),{childList:true,subtree:true});
