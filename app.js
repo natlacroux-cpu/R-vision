@@ -67,7 +67,7 @@ const refObserver=new MutationObserver(()=>{const header=$('#app .pagehead');if(
 function startPersonalQuiz(id,chapter){const docs=docsFor(id,chapter);const integrated=lessons[id]?.[chapter];const text=[...docs.map(d=>d.text),integrated?[integrated.summary,...integrated.defs,integrated.method,integrated.example].join('\n'):'' ].filter(Boolean).join('\n\n');let base=buildCourseQuestions(text,chapter);if(id==='maths'&&(chapter==='Second degré'||chapter==='Polynômes du second degré'))base=[...(qbank.maths||[]),...base];if(!base.length){alert('Les questions de ce thème ne sont pas encore disponibles : ajoute un document de cours pour créer un questionnaire.');return}const bank=base.sort(()=>Math.random()-.5);currentQuiz={id,chapter,bank:bank.slice(0,Math.min(8,bank.length)),i:0,correct:0,answers:[],evaluation:false,difficulty:data.prefs?.difficulty||'Intermédiaire',selected:null};showQuestion()}
 
 function makeChoices(question,correct,distractors){const opts=[...new Set([correct,...distractors.filter(x=>x&&x!==correct)])].slice(0,4).sort(()=>Math.random()-.5);return{...question,choices:opts,a:correct}}
-function questionsForChapter(id,chapter){const l=lessons[id]?.[chapter],docs=docsFor(id,chapter);if(!l&&!docs.length)return[];const out=[];if(l){const defs=l.defs||[];const terms=defs.map(d=>d.split(/:\s*/,1)[0].trim()).filter(Boolean);for(let i=0;i<defs.length;i++){const parts=defs[i].split(/:\s*/);if(parts.length<2)continue;const term=parts[0].trim(),definition=parts.slice(1).join(': ').trim(),wrong=terms.filter(t=>t!==term);const variants=[`Quelle notion correspond à cette définition : « ${definition} » ?`,`Dans le chapitre « ${chapter} », comment nomme-t-on : « ${definition} » ?`];for(const q of variants)out.push(makeChoices({q,ex:`Dans la fiche : ${defs[i]}`,hint:'Rappelle le vocabulaire précis du chapitre.'},term,wrong))}const otherSummaries=Object.values(lessons[id]||{}).map(x=>x.summary).filter(x=>x&&x!==l.summary);out.push(makeChoices({q:`Quelle proposition résume le mieux le chapitre « ${chapter} » ?`,ex:`Idée centrale : ${l.summary}`,hint:'Choisis l’idée générale, pas un exemple isolé.'},l.summary,[...otherSummaries.slice(0,3),'Aucune proposition ne décrit le thème.']));if(l.method)out.push(makeChoices({q:`Quelle démarche de travail convient au chapitre « ${chapter} » ?`,ex:`Méthode : ${l.method}`,hint:'Choisis la démarche qui suit les étapes de la méthode.'},l.method,['Répondre sans relever les données ni justifier.','Donner un résultat sans expliquer le raisonnement.','Mémoriser un exemple sans savoir l’appliquer.']));if(l.example)out.push(makeChoices({q:`Quel exemple est associé à la fiche « ${chapter} » ?`,ex:`Exemple de la fiche : ${l.example}`,hint:'Repère l’exemple concret dans la fiche.'},l.example,Object.values(lessons[id]||{}).map(x=>x.example).filter(x=>x&&x!==l.example)))}for(const d of docs){out.push(...buildCourseQuestions(d.text,chapter).map(q=>({...q,source:d.name})))}return out}
+function questionsForChapterBase(id,chapter){const l=lessons[id]?.[chapter],docs=docsFor(id,chapter);if(!l&&!docs.length)return[];const out=[];if(l){const defs=l.defs||[];const terms=defs.map(d=>d.split(/:\s*/,1)[0].trim()).filter(Boolean);for(let i=0;i<defs.length;i++){const parts=defs[i].split(/:\s*/);if(parts.length<2)continue;const term=parts[0].trim(),definition=parts.slice(1).join(': ').trim(),wrong=terms.filter(t=>t!==term);const variants=[`Quelle notion correspond à cette définition : « ${definition} » ?`,`Dans le chapitre « ${chapter} », comment nomme-t-on : « ${definition} » ?`];for(const q of variants)out.push(makeChoices({q,ex:`Dans la fiche : ${defs[i]}`,hint:'Rappelle le vocabulaire précis du chapitre.'},term,wrong))}const otherSummaries=Object.values(lessons[id]||{}).map(x=>x.summary).filter(x=>x&&x!==l.summary);out.push(makeChoices({q:`Quelle proposition résume le mieux le chapitre « ${chapter} » ?`,ex:`Idée centrale : ${l.summary}`,hint:'Choisis l’idée générale, pas un exemple isolé.'},l.summary,[...otherSummaries.slice(0,3),'Aucune proposition ne décrit le thème.']));if(l.method)out.push(makeChoices({q:`Quelle démarche de travail convient au chapitre « ${chapter} » ?`,ex:`Méthode : ${l.method}`,hint:'Choisis la démarche qui suit les étapes de la méthode.'},l.method,['Répondre sans relever les données ni justifier.','Donner un résultat sans expliquer le raisonnement.','Mémoriser un exemple sans savoir l’appliquer.']));if(l.example)out.push(makeChoices({q:`Quel exemple est associé à la fiche « ${chapter} » ?`,ex:`Exemple de la fiche : ${l.example}`,hint:'Repère l’exemple concret dans la fiche.'},l.example,Object.values(lessons[id]||{}).map(x=>x.example).filter(x=>x&&x!==l.example)))}for(const d of docs){out.push(...buildCourseQuestions(d.text,chapter).map(q=>({...q,source:d.name})))}return out}
 function questionsForSubject(id){const s=subj(id);return s.chapters.flatMap(ch=>questionsForChapter(id,ch).map(q=>({...q,chapter:ch})))}
 function questionCount(difficulty){return difficulty==='Découverte'?5:difficulty==='Avancé'?10:8}
 function makeFreshBank(id,chapter,evaluation,difficulty){let pool=chapter?questionsForChapter(id,chapter):questionsForSubject(id);const previous=data.scores.filter(x=>x.subject===id&&(!chapter||x.chapter===chapter)).slice(-1)[0];if(previous?.answers?.length){const old=new Set(previous.answers.map(a=>a.q));pool.sort((a,b)=>Number(old.has(a.q))-Number(old.has(b.q)))}pool=pool.sort(()=>Math.random()-.5);const bank=pool.slice(0,Math.min(questionCount(difficulty),pool.length)),unit=Math.round(200/Math.max(1,bank.length))/10;return bank.map((q,i)=>({...q,points:i===bank.length-1?Math.round((20-unit*(bank.length-1))*10)/10:unit}))}
@@ -82,7 +82,7 @@ function showQuestion(){const q=currentQuiz.bank[currentQuiz.i],prefs=data.prefs
 function saveQuizBank(subject,chapter,evaluation,difficulty,bank,title){data.savedQuizzes=data.savedQuizzes||[];data.savedQuizzes.push({id:Date.now(),subject,chapter:chapter||null,title,evaluation,difficulty,bank,date:new Date().toISOString()});save()}
 function saveChapterQuiz(id,chapter){const difficulty=data.prefs?.difficulty||'Intermédiaire',bank=makeFreshBank(id,chapter,false,difficulty);if(!bank.length){alert('Aucune question disponible pour ce thème.');return}saveQuizBank(id,chapter,false,difficulty,bank,`${subj(id).name} · ${chapter}`);renderLesson(subj(id),chapter)}
 function startSavedQuiz(savedId){const saved=(data.savedQuizzes||[]).find(q=>q.id===savedId);if(saved)beginQuiz(saved.subject,saved.chapter||null,saved.evaluation,saved.difficulty,saved.bank)}
-const topicQuizObserver=new MutationObserver(()=>{const header=$('#app .pagehead'),id=location.hash.match(/^#subject\/([^/?]+)/)?.[1],chapter=location.hash.match(/^#subject\/[^/]+\/(.+)$/)?.[1];if(!header||!id||!chapter||$('#topicQuestionnaires'))return;let title;try{title=decodeURIComponent(chapter)}catch{title=chapter}const saved=(data.savedQuizzes||[]).filter(q=>q.subject===id&&q.chapter===title);const panel=document.createElement('section');panel.id='topicQuestionnaires';panel.className='evalcard';panel.style.margin='0 0 14px';panel.innerHTML=`<h2>Questionnaires de ce thème</h2><p class="muted">Série fondée sur la fiche du thème et tes documents. Chaque tentative est notée sur 20 et enregistrée sur cet appareil.</p><button class="secondary" onclick="saveChapterQuiz('${id}','${esc(title)}')">Enregistrer une nouvelle série</button>${saved.map(q=>`<div class="reminderrow"><span>${esc(q.title)} · ${new Date(q.date).toLocaleDateString('fr-FR')}</span><button class="secondary" onclick="startSavedQuiz(${q.id})">Refaire</button></div>`).join('')}`;header.after(panel)});topicQuizObserver.observe($('#app'),{childList:true,subtree:true});
+
 function saveFinishedQuiz(){const q=currentQuiz;saveQuizBank(q.id,q.chapter,q.evaluation,q.difficulty,q.bank,`${subj(q.id).name}${q.chapter?' · '+q.chapter:''} · ${q.evaluation?'Évaluation':'Questionnaire'}`);alert('Questionnaire enregistré sur cet appareil.');route()}
 function finishQuiz(){const correctPoints=currentQuiz.answers.reduce((n,a)=>n+(a.correct?(currentQuiz.bank.find(q=>q.q===a.q)?.points||0):0),0),maxPoints=currentQuiz.bank.reduce((n,q)=>n+(q.points||1),0)||1,grade20=Math.round((correctPoints/maxPoints)*20*100)/100,score=Math.round(grade20*5);data.scores.push({subject:currentQuiz.id,chapter:currentQuiz.chapter||null,score,grade20,date:new Date().toISOString(),evaluation:currentQuiz.evaluation,difficulty:currentQuiz.difficulty,answers:currentQuiz.answers,maxPoints});save();const again=currentQuiz.chapter?`startPersonalQuiz('${currentQuiz.id}','${esc(currentQuiz.chapter)}')`:`startSubjectQuiz('${currentQuiz.id}',${currentQuiz.evaluation})`;$('#tabcontent').innerHTML=`<section class="quiz"><span class="eyebrow">${currentQuiz.evaluation?'ÉVALUATION TERMINÉE':'QUESTIONNAIRE TERMINÉ'}</span><h2>${grade20}/20</h2><p>Barème : ${correctPoints} point(s) sur ${maxPoints}. Note d’entraînement sur 20, à distinguer du barème de ton professeur.</p>${currentQuiz.answers.map(a=>{const q=currentQuiz.bank.find(x=>x.q===a.q);return `<div class="feedback ${a.correct?'ok':'no'}"><strong>${a.correct?'✓':'×'} ${esc(a.q)} <span class="pill">${a.correct?(q?.points||0):0}/${q?.points||0} pt</span></strong><br>Ta réponse : ${esc(a.user||'aucune réponse')}<br>${esc(q?.ex||'Revois le cours associé à ce thème.')}</div>`}).join('')}<div class="actions"><button class="primary" onclick="${again}">Nouvelles questions</button><button class="secondary" onclick="saveFinishedQuiz()">Enregistrer cette série</button><button class="secondary" onclick="renderSubject('${currentQuiz.id}')">Retour à la matière</button></div></section>`}
 function checkAnswer(){const q=currentQuiz.bank[currentQuiz.i],typed=$('#answerInput')?.value||'',user=currentQuiz.selected||typed.trim(),norm=x=>String(x??'').toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.,!?]/g,'').replace(/\s+/g,' ').trim(),correct=norm(user)===norm(q.a);if(correct)currentQuiz.correct++;currentQuiz.answers.push({q:q.q,user,correct,expected:q.a,explanation:q.ex||''});const prefs=data.prefs||{};if(prefs.immediate||currentQuiz.i===currentQuiz.bank.length-1){$('#feedback').innerHTML=`<div class="feedback ${correct?'ok':'no'}"><strong>${correct?'Bonne réponse !':'Ta réponse est à corriger.'}</strong>${!correct?`<br>Réponse attendue : <b>${esc(q.a)}</b>`:''}${prefs.explain?`<br>${esc(q.ex||'Relis la notion correspondante dans la fiche.')}`:''}</div>`;if(currentQuiz.i<currentQuiz.bank.length-1){const b=document.querySelector('.quiz .primary');b.textContent='Question suivante';b.onclick=nextQuestion;return}}nextQuestion()}
@@ -131,9 +131,98 @@ function renderSubject(id,chapter=''){if(chapter){renderLesson(subj(id),chapter)
 
 
 /* Questionnaires par thème : variantes, bouton de démarrage et barème 18 + 2. */
-const baseQuestionsForChapter=questionsForChapter;
 function questionsForChapter(id,chapter){
-  const base=baseQuestionsForChapter(id,chapter),out=[];
+  const base=questionsForChapterBase(id,chapter),out=[];
+  for(const item of base){
+    const original=item.q||'',variants=[];
+    let m=original.match(/(?:définition\s*:\s*|nomme-t-on\s*:\s*)[«"](.+?)[»"]\s*\??$/i);
+    if(m){const d=m[1];variants.push("Quel terme désigne « "+d+" » ?","Retrouve la notion décrite ici : « "+d+" »","Comment appelle-t-on ce qui est défini ainsi : « "+d+" » ?")}
+    else if(/résume le mieux/i.test(original)){variants.push("Quelle est l’idée essentielle à retenir sur « "+chapter+" » ?","Choisis le résumé le plus juste du thème « "+chapter+" ».")}
+    else if(/démarche|méthode/i.test(original)){variants.push("Quelle méthode appliquer pour travailler « "+chapter+" » ?","Pour réussir un exercice sur « "+chapter+" », quelle démarche choisir ?")}
+    else if(/exemple/i.test(original)){variants.push("Quel exemple concret permet d’illustrer « "+chapter+" » ?","Quelle situation correspond à l’exemple étudié dans « "+chapter+" » ?")}
+    if(!variants.length)variants.push("Dans le thème « "+chapter+" », "+original.charAt(0).toLocaleLowerCase('fr')+original.slice(1),"À propos de « "+chapter+" » : "+original);
+    variants.forEach((q,i)=>out.push({...item,q,variantIndex:i}));
+  }
+  return out.length?out:base;
+}
+function makeFreshBank(id,chapter,evaluation,difficulty){
+  let pool=chapter?questionsForChapter(id,chapter):questionsForSubject(id);
+  const oldAttempt=data.scores.filter(x=>x.subject===id&&(!chapter||x.chapter===chapter)).slice(-1)[0];
+  if(oldAttempt?.answers?.length){const old=new Set(oldAttempt.answers.map(a=>a.q));pool.sort((a,b)=>Number(old.has(a.q))-Number(old.has(b.q)))}
+  pool.sort(()=>Math.random()-.5);
+  const bank=pool.slice(0,Math.min(questionCount(difficulty),pool.length));
+  if(!bank.length)return[];
+  const written=bank.findIndex(q=>q.a&&String(q.a).length<240);
+  if(written>=0){const q=bank[written];bank[written]={...q,choices:null,shortAnswer:true,q:"Réponds en une phrase : "+q.q}}
+  const knowledge=18/Math.max(1,bank.length);
+  return bank.map(q=>({...q,points:Math.round(knowledge*100)/100}));
+}
+function scoreWriting(answer){
+  const text=String(answer||'').trim();
+  if(!text)return{spelling:0,presentation:0,total:0,notes:['Aucune réponse rédigée : 0/2 en expression écrite.']};
+  let spelling=1,presentation=1;const notes=[];
+  if(/\b(\p{L}{2,})\s+\1\b/iu.test(text)||/\s{2,}/.test(text)){spelling-=.35;notes.push('mot répété ou espaces en trop')}
+  if(/\b(sa va|comme meme|j'ai était|ils était|ces pour|a la place de)\b/i.test(text)){spelling-=.5;notes.push('une faute fréquente repérée')}
+  if(!/^[A-ZÀÂÄÇÉÈÊËÎÏÔÖÙÛÜŸÆŒ]/u.test(text)){presentation-=.4;notes.push('commence ta phrase par une majuscule')}
+  if(!/[.!?…]$/.test(text)){presentation-=.4;notes.push('termine ta phrase par une ponctuation')}
+  if(text.length<18){presentation-=.2;notes.push('développe un peu ta réponse')}
+  spelling=Math.max(0,Math.round(spelling*100)/100);presentation=Math.max(0,Math.round(presentation*100)/100);
+  return{spelling,presentation,total:spelling+presentation,notes};
+}
+function beginQuiz(id,chapter,evaluation,difficulty,bank=null){
+  const questions=bank||makeFreshBank(id,chapter,evaluation,difficulty);
+  if(!questions.length){alert('Aucune question disponible pour ce thème.');return}
+  currentQuiz={id,chapter,bank:questions,i:0,correct:0,answers:[],evaluation,difficulty,selected:null};showQuestion();
+}
+function startPersonalQuiz(id,chapter){beginQuiz(id,chapter,false,data.prefs?.difficulty||'Intermédiaire')}
+function checkAnswer(){
+  const q=currentQuiz.bank[currentQuiz.i],typed=$('#answerInput')?.value||'',user=currentQuiz.selected||typed.trim();
+  const norm=x=>String(x??'').toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.,!?;:]/g,'').replace(/\s+/g,' ').trim();
+  const expected=norm(q.a),given=norm(user),correct=q.shortAnswer?(given===expected||given.includes(expected)):given===expected;
+  if(correct)currentQuiz.correct++;
+  currentQuiz.answers.push({q:q.q,user,correct,expected:q.a,explanation:q.ex||'',shortAnswer:!!q.shortAnswer});
+  const prefs=data.prefs||{};
+  if(prefs.immediate||currentQuiz.i===currentQuiz.bank.length-1){
+    $('#feedback').innerHTML='<div class="feedback '+(correct?'ok':'no')+'"><strong>'+(correct?'Bonne réponse !':'Ta réponse est à corriger.')+'</strong>'+(!correct?'<br>Réponse attendue : <b>'+esc(q.a)+'</b>':'')+(prefs.explain?'<br>'+esc(q.ex||'Relis la notion correspondante dans la fiche.'):'')+'</div>';
+    if(currentQuiz.i<currentQuiz.bank.length-1){const b=document.querySelector('.quiz .primary');b.textContent='Question suivante';b.onclick=nextQuestion;return}
+  }
+  nextQuestion();
+}
+function finishQuiz(){
+  const written=currentQuiz.answers.find(a=>a.shortAnswer),writing=scoreWriting(written?.user||'');
+  const knowledgePoints=currentQuiz.answers.reduce((n,a)=>n+(a.correct?(currentQuiz.bank.find(q=>q.q===a.q)?.points||0):0),0);
+  const grade20=Math.round(Math.min(20,knowledgePoints+writing.total)*100)/100,score=Math.round(grade20*5);
+  const record={id:Date.now(),subject:currentQuiz.id,chapter:currentQuiz.chapter||null,score,grade20,date:new Date().toISOString(),evaluation:currentQuiz.evaluation,difficulty:currentQuiz.difficulty,answers:currentQuiz.answers,errors:currentQuiz.answers.filter(a=>!a.correct),questions:currentQuiz.bank,maxPoints:20,knowledgePoints,writing};
+  data.scores.push(record);save();
+  const again=currentQuiz.chapter?"startPersonalQuiz('"+currentQuiz.id+"','"+esc(currentQuiz.chapter)+"')":"startSubjectQuiz('"+currentQuiz.id+"',"+currentQuiz.evaluation+")";
+  let html='<section class="quiz"><span class="eyebrow">'+(currentQuiz.evaluation?'ÉVALUATION TERMINÉE':'QUESTIONNAIRE TERMINÉ')+'</span><h2>'+grade20+'/20</h2><p>Connaissances : '+Math.round(knowledgePoints*100)/100+'/18 · Orthographe : '+writing.spelling+'/1 · Présentation : '+writing.presentation+'/1.</p><p class="muted">L’évaluation de l’orthographe est indicative et automatique ; relis aussi les mots soulignés par le correcteur de ton appareil.</p>';
+  if(writing.notes.length)html+='<p class="notice">'+writing.notes.map(esc).join(' · ')+'</p>';
+  html+=currentQuiz.answers.map(a=>{const q=currentQuiz.bank.find(x=>x.q===a.q);return '<div class="feedback '+(a.correct?'ok':'no')+'"><strong>'+(a.correct?'✓':'×')+' '+esc(a.q)+'</strong><br>Ta réponse : '+esc(a.user||'aucune réponse')+'<br>'+(!a.correct?'Réponse attendue : <b>'+esc(a.expected||q?.a||'')+'</b><br>':'')+esc(a.explanation||q?.ex||'Revois la notion dans le cours.')+'</div>'}).join('');
+  html+='<div class="actions"><button class="primary" onclick="'+again+'">Nouvelles questions</button><button class="secondary" onclick="saveFinishedQuiz()">Enregistrer cette série</button><button class="secondary" onclick="renderSubject(\''+currentQuiz.id+'\')">Retour à la matière</button></div></section>';
+  $('#tabcontent').innerHTML=html;
+}
+function saveChapterQuiz(id,chapter){
+  const difficulty=data.prefs?.difficulty||'Intermédiaire',bank=makeFreshBank(id,chapter,false,difficulty);
+  if(!bank.length){alert('Aucune question n’est disponible pour ce thème pour le moment.');return}
+  saveQuizBank(id,chapter,false,difficulty,bank,subj(id).name+' · '+chapter);
+  alert('Questionnaire de « '+chapter+' » enregistré. Tu peux aussi le démarrer directement.');
+  renderLesson(subj(id),chapter);
+}
+const topicQuizObserver=new MutationObserver(()=>{
+  const header=$('#app .pagehead'),id=location.hash.match(/^#subject\/([^/?]+)/)?.[1],chapter=location.hash.match(/^#subject\/[^/]+\/(.+)$/)?.[1];
+  if(!header||!id||!chapter||$('#topicQuestionnaires'))return;
+  let title;try{title=decodeURIComponent(chapter)}catch{title=chapter}
+  const saved=(data.savedQuizzes||[]).filter(q=>q.subject===id&&q.chapter===title);
+  const panel=document.createElement('section');panel.id='topicQuestionnaires';panel.className='evalcard';panel.style.margin='0 0 14px';
+  panel.innerHTML='<h2>Questionnaires · '+esc(title)+'</h2><p class="muted">Questions variées sur ce thème. La note est sur 20 : 18 points pour les connaissances et 2 pour l’expression écrite.</p><div class="actions"><button class="primary" onclick="startPersonalQuiz(\''+id+'\',\''+esc(title)+'\')">Commencer le questionnaire</button><button class="secondary" onclick="saveChapterQuiz(\''+id+'\',\''+esc(title)+'\')">Enregistrer une série</button></div>'+saved.map(q=>'<div class="reminderrow"><span>'+esc(q.title)+' · '+new Date(q.date).toLocaleDateString('fr-FR')+'</span><button class="secondary" onclick="startSavedQuiz('+q.id+')">Refaire</button></div>').join('');
+  header.after(panel);
+});
+topicQuizObserver.observe($('#app'),{childList:true,subtree:true});
+
+
+/* Questionnaires par thème : variantes, bouton de démarrage et barème 18 + 2. */
+function questionsForChapter(id,chapter){
+  const base=questionsForChapterBase(id,chapter),out=[];
   for(const item of base){
     const original=item.q||'',variants=[];
     let m=original.match(/(?:définition\s*:\s*|nomme-t-on\s*:\s*)[«"](.+?)[»"]\s*\??$/i);
