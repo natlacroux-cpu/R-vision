@@ -742,3 +742,20 @@ function courseVersions(s,chapter,lesson,docs){
   if(docs.length)out.push({title:'Documents importés',body:docs.map(d=>'# '+d.name+'\n\n'+d.text).join('\n\n')});
   return out;
 }
+
+/* Choisir un thème précis avant de lancer les exercices ou une évaluation. */
+function quizStart(s,id,evaluation=false){
+  const saved=(data.savedQuizzes||[]).filter(q=>q.subject===id);
+  const options=['<option value="">Tous les thèmes</option>',...s.chapters.map(c=>'<option value="'+esc(c)+'">'+esc(c)+'</option>')].join('');
+  return `<div class="evalcard"><h2>${evaluation?'Évaluation de la matière':'Exercices par thème'}</h2><p class="muted">Choisis un thème pour t’entraîner dessus, ou garde « Tous les thèmes » pour mélanger les chapitres. Les questions changent d’une série à l’autre.</p><label class="field">Thème du cours<select id="quizChapter">${options}</select></label><label class="field">Difficulté<select id="quizDifficulty"><option>Découverte</option><option selected>Intermédiaire</option><option>Avancé</option></select></label><div class="actions"><button class="primary" onclick="startSubjectQuiz('${id}',${evaluation})">${evaluation?'Commencer l’évaluation':'Commencer les exercices'}</button><button class="secondary" onclick="saveSubjectQuiz('${id}',${evaluation})">Enregistrer le questionnaire</button></div></div>${saved.length?`<section class="updates"><h3>Questionnaires enregistrés sur cet appareil</h3>${saved.slice().reverse().map(q=>`<div class="reminderrow"><span>${esc(q.title)} · ${new Date(q.date).toLocaleDateString('fr-FR')}</span><button class="secondary" onclick="startSavedQuiz(${q.id})">Refaire</button></div>`).join('')}</section>`:''}`;
+}
+function selectedQuizChapter(id){const value=$('#quizChapter')?.value||'';return subj(id)?.chapters.includes(value)?value:null}
+function startSubjectQuiz(id,evaluation){const chapter=selectedQuizChapter(id);beginQuiz(id,chapter,evaluation,$('#quizDifficulty')?.value||data.prefs?.difficulty||'Intermédiaire')}
+function saveSubjectQuiz(id,evaluation){
+  const chapter=selectedQuizChapter(id),difficulty=$('#quizDifficulty')?.value||data.prefs?.difficulty||'Intermédiaire',bank=makeFreshBank(id,chapter,evaluation,difficulty);
+  if(!bank.length){alert('Aucune question disponible pour ce thème.');return}
+  data.savedQuizzes=data.savedQuizzes||[];const s=subj(id),theme=chapter||'Tous les thèmes';
+  data.savedQuizzes.push({id:Date.now(),subject:id,chapter,title:`${s.name} · ${theme} · ${evaluation?'Évaluation':'Exercices'}`,evaluation,difficulty,bank,date:new Date().toISOString()});
+  save();alert('Questionnaire enregistré sur cet appareil.');renderSubject(id,undefined)
+}
+function startSavedQuiz(savedId){const saved=(data.savedQuizzes||[]).find(q=>q.id===savedId);if(saved)beginQuiz(saved.subject,saved.chapter||null,saved.evaluation,saved.difficulty,saved.bank)}
