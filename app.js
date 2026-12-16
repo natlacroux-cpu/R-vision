@@ -78,7 +78,7 @@ function saveSubjectQuiz(id,evaluation){const difficulty=$('#quizDifficulty')?.v
 function startSavedQuiz(savedId){const saved=(data.savedQuizzes||[]).find(q=>q.id===savedId);if(saved)beginQuiz(saved.subject,null,saved.evaluation,saved.difficulty,saved.bank)}
 function quizStart(s,id,evaluation=false){const saved=(data.savedQuizzes||[]).filter(q=>q.subject===id);return `<div class="evalcard"><h2>${evaluation?'Évaluation de la matière':'Questionnaire sur les cours'}</h2><p class="muted">Questions tirées des fiches intégrées et de tes documents. Les formulations et l’ordre changent d’une série à l’autre. Note calculée sur 20 avec barème affiché à chaque question.</p><label class="field">Difficulté<select id="quizDifficulty"><option>Découverte</option><option selected>Intermédiaire</option><option>Avancé</option></select></label><div class="actions"><button class="primary" onclick="startSubjectQuiz('${id}',${evaluation})">${evaluation?'Commencer l’évaluation':'Nouvelle série'}</button><button class="secondary" onclick="saveSubjectQuiz('${id}',${evaluation})">Enregistrer un questionnaire</button></div></div>${saved.length?`<section class="updates"><h3>Questionnaires enregistrés sur cet appareil</h3>${saved.slice().reverse().map(q=>`<div class="reminderrow"><span>${esc(q.title)} · ${new Date(q.date).toLocaleDateString('fr-FR')}</span><button class="secondary" onclick="startSavedQuiz(${q.id})">Refaire</button></div>`).join('')}</section>`:''}`}
 function finishQuiz(){const correctPoints=currentQuiz.answers.reduce((n,a)=>n+(a.correct?(currentQuiz.bank.find(q=>q.q===a.q)?.points||0):0),0),maxPoints=currentQuiz.bank.reduce((n,q)=>n+(q.points||1),0)||1,grade20=Math.round((correctPoints/maxPoints)*20*100)/100,score=Math.round(grade20*5);const record={subject:currentQuiz.id,chapter:currentQuiz.chapter||null,score,grade20,date:new Date().toISOString(),evaluation:currentQuiz.evaluation,difficulty:currentQuiz.difficulty,answers:currentQuiz.answers,maxPoints};data.scores.push(record);save();($('#tabcontent')||$('#topicQuestionnaires')||$('#app')).innerHTML=`<section class="quiz"><span class="eyebrow">${currentQuiz.evaluation?'ÉVALUATION TERMINÉE':'SÉRIE TERMINÉE'}</span><h2>${grade20}/20</h2><p>Barème de cette série : ${correctPoints} point(s) sur ${maxPoints}. Les questionnaires de l’application sont des entraînements ; ce barème ne remplace pas celui de ton professeur.</p>${currentQuiz.answers.map(a=>{const q=currentQuiz.bank.find(x=>x.q===a.q);return `<div class="feedback ${a.correct?'ok':'no'}"><strong>${a.correct?'✓':'×'} ${esc(a.q)} <span class="pill">${a.correct?(q?.points||0):0}/${q?.points||0} pt</span></strong><br>Ta réponse : ${esc(a.user||'aucune réponse')}<br>${esc(q?.ex||'Revois le cours associé à ce thème.')}</div>`}).join('')}<div class="actions"><button class="primary" onclick="startSubjectQuiz('${currentQuiz.id}',${currentQuiz.evaluation})">Nouvelle série (questions renouvelées)</button><button class="secondary" onclick="renderSubject('${currentQuiz.id}')">Retour à la matière</button></div></section>`}
-function showQuestion(){const q=currentQuiz.bank[currentQuiz.i],prefs=data.prefs||{};($('#tabcontent')||$('#topicQuestionnaires')||$('#app')).innerHTML=`<section class="quiz"><div class="quiztop"><span>${currentQuiz.evaluation?'Évaluation':'Entraînement'} · ${esc(currentQuiz.difficulty)}</span><span>Question ${currentQuiz.i+1} / ${currentQuiz.bank.length} · ${q.points||0} pt</span></div><div class="progressbar"><i style="width:${100*currentQuiz.i/currentQuiz.bank.length}%"></i></div><h2>${esc(q.q)}</h2>${q.choices?`<div class="choices">${q.choices.map(ch=>`<button class="choice ${currentQuiz.selected===ch?'selected':''}" onclick="choose('${esc(ch).replaceAll("'",'&#39;')}')">${esc(ch)}</button>`).join('')}</div>`:`<input id="answerInput" class="answer" lang="fr" spellcheck="true" autocapitalize="sentences" autocomplete="off" placeholder="Écris ta réponse…">`}<div class="actions">${prefs.hints&&q.hint?`<button class="secondary" onclick="hint()">💡 Indice</button>`:''}${prefs.tips&&q.tip?`<button class="secondary" onclick="tip()">✨ Astuce</button>`:''}<button class="primary" onclick="checkAnswer()">${currentQuiz.i===currentQuiz.bank.length-1?'Terminer':'Valider'}</button></div><div id="feedback"></div></section>`;if(prefs.immediate&&q.choices)document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{choose(b.textContent);checkAnswer()})}
+function showQuestion(){const q=currentQuiz.bank[currentQuiz.i],prefs=data.prefs||{};($('#tabcontent')||$('#topicQuestionnaires')||$('#app')).innerHTML=`<section class="quiz"><div class="quiztop"><span>${currentQuiz.evaluation?'Évaluation':'Entraînement'} · ${esc(currentQuiz.difficulty)}</span><span>Question ${currentQuiz.i+1} / ${currentQuiz.bank.length} · ${q.points||0} pt</span></div><div class="progressbar"><i style="width:${100*currentQuiz.i/currentQuiz.bank.length}%"></i></div>${q.scenario?`<div class="notice" style="white-space:pre-wrap"><strong>Situation concrète</strong><br>${esc(q.scenario)}</div>`:'' }<h2>${esc(q.q)}</h2>${q.choices?`<div class="choices">${q.choices.map(ch=>`<button class="choice ${currentQuiz.selected===ch?'selected':''}" onclick="choose('${esc(ch).replaceAll("'",'&#39;')}')">${esc(ch)}</button>`).join('')}</div>`:`<input id="answerInput" class="answer" lang="fr" spellcheck="true" autocapitalize="sentences" autocomplete="off" placeholder="Écris ta réponse…">`}<div class="actions">${prefs.hints&&q.hint?`<button class="secondary" onclick="hint()">💡 Indice</button>`:''}${prefs.tips&&q.tip?`<button class="secondary" onclick="tip()">✨ Astuce</button>`:''}<button class="primary" onclick="checkAnswer()">${currentQuiz.i===currentQuiz.bank.length-1?'Terminer':'Valider'}</button></div><div id="feedback"></div></section>`;if(prefs.immediate&&q.choices)document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>{choose(b.textContent);checkAnswer()})}
 function saveQuizBank(subject,chapter,evaluation,difficulty,bank,title){data.savedQuizzes=data.savedQuizzes||[];data.savedQuizzes.push({id:Date.now(),subject,chapter:chapter||null,title,evaluation,difficulty,bank,date:new Date().toISOString()});save()}
 function saveChapterQuiz(id,chapter){const difficulty=data.prefs?.difficulty||'Intermédiaire',bank=makeFreshBank(id,chapter,false,difficulty);if(!bank.length){alert('Aucune question disponible pour ce thème.');return}saveQuizBank(id,chapter,false,difficulty,bank,`${subj(id).name} · ${chapter}`);renderLesson(subj(id),chapter)}
 function startSavedQuiz(savedId){const saved=(data.savedQuizzes||[]).find(q=>q.id===savedId);if(saved)beginQuiz(saved.subject,saved.chapter||null,saved.evaluation,saved.difficulty,saved.bank)}
@@ -97,7 +97,7 @@ function addEmptyDoc(id,chapter){const docs=docsFor(id,chapter);activeDocIndex=d
 function selectDoc(index,id,chapter){const box=$('#personalCourse');const prev=Number($('#docIndex')?.value??activeDocIndex);if(box&&box.value.trim())saveDoc(id,chapter,prev,box.value,$('#docName')?.value);activeDocIndex=index;renderLesson(subj(id),chapter)}
 function saveActiveDoc(id,chapter){const i=Number($('#docIndex').value);saveDoc(id,chapter,i,$('#personalCourse').value,$('#docName').value);$('#courseStatus').textContent='Document enregistré sur cet appareil.';renderLesson(subj(id),chapter)}
 function importMultipleFiles(input,id,chapter){const files=[...input.files||[]];if(!files.length)return;const unsupported=files.filter(f=>! /\.(txt|md|markdown)$/i.test(f.name));if(unsupported.length){alert('Les imports multiples acceptent les fichiers .txt et .md. Les autres fichiers ont été ignorés.');}const docs=docsFor(id,chapter);let remaining=files.filter(f=>/\.(txt|md|markdown)$/i.test(f.name));const readNext=()=>{const file=remaining.shift();if(!file){data.courses[courseKey(id,chapter)]=docs;save();renderLesson(subj(id),chapter);return}const reader=new FileReader();reader.onload=()=>{docs.push({name:file.name,text:String(reader.result||'')});readNext()};reader.onerror=()=>{alert(`Impossible de lire ${file.name}`);readNext()};reader.readAsText(file,'UTF-8')};readNext()}
-function courseVersions(s,c,lesson,docs){const material=lesson?`${lesson.summary}\n\nNotions essentielles :\n${lesson.defs.join('\n')}\n\nMéthode :\n${lesson.method}\n\nExemple :\n${lesson.example}`:docs.map(d=>d.text).join('\n\n');if(material.trim()){const sentences=material.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(x=>x.length>12);return [
+function courseVersionsBase(s,c,lesson,docs){const material=lesson?`${lesson.summary}\n\nNotions essentielles :\n${lesson.defs.join('\n')}\n\nMéthode :\n${lesson.method}\n\nExemple :\n${lesson.example}`:docs.map(d=>d.text).join('\n\n');if(material.trim()){const sentences=material.split(/(?<=[.!?])\s+|\n+/).map(x=>x.trim()).filter(x=>x.length>12);return [
 {title:'Cours structuré',body:`# ${c}\n\n${material}`},
 {title:'Fiche synthèse',body:`# ${c} — l’essentiel\n\n${sentences.slice(0,Math.min(5,sentences.length)).map(x=>'• '+x).join('\n')}`},
 {title:'Révision active',body:`# ${c} — questions de révision\n\n${sentences.slice(0,Math.min(8,sentences.length)).map((x,i)=>`${i+1}. Reformule et explique : « ${x} »`).join('\n\n')}`}
@@ -489,7 +489,7 @@ initializeGoogleAccount();
 function mathExercise(prompt,answer,accepted,explanation,hint){
   return{q:prompt,a:String(answer),accepted:(accepted||[]).map(String),ex:explanation,hint,shortAnswer:true,isCalculation:true};
 }
-function questionsForChapter(id,chapter){
+function questionsForChapterMathV3(id,chapter){
   const base=questionsForChapterPriorV2(id,chapter)||[];
   if(id!=='maths')return base;
   let more=[];
@@ -593,4 +593,152 @@ function makeFreshBank(id,chapter,evaluation,difficulty){
   for(let i=0;i<bank.length&&typed<textTarget;i++){const q=bank[i];if(q.choices&&q.a){bank[i]={...q,choices:null,shortAnswer:true,q:q.q+' Écris ta réponse.'};typed++}}
   const unit=Math.round((18/bank.length)*100)/100;
   return bank.map((q,i)=>({...q,points:i===bank.length-1?Math.round((18-unit*(bank.length-1))*100)/100:unit}));
+}
+
+
+/* Présentation des exercices de maths en situations détaillées, plus cours expliqué. */
+function mathExercise(prompt,answer,accepted,explanation,hint){
+  const startsQuestion=/\b(combien|quelle|quelles|quel|quels|calcule|résous|factorise|détermine|donne|estime|évalue)\b/i;
+  const match=startsQuestion.exec(prompt);
+  let scenario='',question=prompt;
+  if(match&&match.index>0){scenario=prompt.slice(0,match.index).trim().replace(/[,.:\s]+$/,'');question=prompt.slice(match.index).trim()}
+  return{q:question,a:String(answer),accepted:(accepted||[]).map(String),ex:explanation,hint,shortAnswer:true,isCalculation:true,scenario:scenario||undefined};
+}
+function questionsForChapter(id,chapter){
+  const base=questionsForChapterMathV3(id,chapter)||[];
+  if(id!=='maths'||!/probabilités conditionnelles|indépendance/i.test(chapter))return base;
+  const men=qrand(430,570),women=1000-men;
+  const menGlasses=qrand(80,Math.min(260,men-40)),womenGlasses=qrand(80,Math.min(260,women-40));
+  const glasses=menGlasses+womenGlasses,g=gcdMath(menGlasses,glasses);
+  const fraction=(menGlasses/g)+'/'+(glasses/g),percent=Math.round(menGlasses/glasses*10000)/100;
+  const scenario='Exercice · Lunettes dans un village\\n\\nDans un village de 1 000 habitants, on relève le sexe déclaré et le port de lunettes. H désigne « la personne est un homme », F « la personne est une femme » et L « la personne porte des lunettes ».\\n\\nÉvénement | Porte des lunettes | N’en porte pas | Total\\nHommes H | '+menGlasses+' | '+(men-menGlasses)+' | '+men+'\\nFemmes F | '+womenGlasses+' | '+(women-womenGlasses)+' | '+women+'\\nTotal | '+glasses+' | '+(1000-glasses)+' | 1 000\\n\\nOn choisit une personne au hasard. La notation P_L(H) signifie : probabilité d’être un homme parmi les personnes qui portent des lunettes.';
+  base.push({q:'Calcule P_L(H). Donne une fraction simplifiée puis un pourcentage arrondi au centième.',a:fraction,accepted:[menGlasses+'/'+glasses,percent+'%',String(percent).replace('.',',')+'%',percent.toFixed(2)+' %',String(percent.toFixed(2)).replace('.',',')+' %'],ex:'Parmi les personnes portant des lunettes, il y a '+glasses+' habitants. '+menGlasses+' sont des hommes. Donc P_L(H)='+menGlasses+'/'+glasses+'='+fraction+'≈'+String(percent).replace('.',',')+'%.',hint:'Le sous-indice L indique le groupe de référence : compte uniquement les personnes qui portent des lunettes.',scenario,isCalculation:true,shortAnswer:true});
+  return base;
+}
+function gcdMath(a,b){a=Math.abs(a);b=Math.abs(b);while(b){const t=b;b=a%b;a=t}return a||1}
+function simpleMathExplanation(text){
+  const t=text.toLowerCase();
+  if(/implication/.test(t))return'P⇒Q va dans un seul sens : si P est vraie, alors Q doit être vraie. Cela ne permet pas de conclure automatiquement que P est vraie quand Q l’est.';
+  if(/équivalence/.test(t))return'P⇔Q veut dire que P et Q s’impliquent l’une l’autre. On peut passer de P à Q et de Q à P.';
+  if(/suite arithmétique/.test(t))return'On ajoute toujours le même nombre r. La formule sert à trouver directement un terme sans écrire toute la suite.';
+  if(/suite géométrique/.test(t))return'On multiplie toujours par le même nombre q. L’exposant correspond au nombre de multiplications.';
+  if(/discriminant/.test(t))return'Δ=b²−4ac se calcule avec les trois coefficients du trinôme. Son signe indique s’il y a deux, une ou aucune racine réelle.';
+  if(/forme canonique/.test(t))return'La forme a(x−α)²+β montre directement le sommet de la parabole : S(α ; β). Elle aide aussi à trouver le maximum ou le minimum.';
+  if(/forme factorisée/.test(t))return'Chaque facteur s’annule à une racine. Cette forme sert donc à résoudre l’équation et à étudier le signe.';
+  if(/f′\(a\)|dérivée/.test(t))return'La dérivée décrit la pente de la courbe au voisinage d’un point. On l’utilise pour trouver une tangente ou les variations d’une fonction.';
+  if(/tangente/.test(t))return'La tangente est la droite qui suit la courbe au plus près autour du point choisi. f′(a) donne sa pente.';
+  if(/exp\(|exponentielle/.test(t))return'L’exponentielle transforme une addition d’exposants en multiplication : eᵃ⁺ᵇ=eᵃ×eᵇ. Elle sert à modéliser des évolutions multiplicatives continues.';
+  if(/cercle unité|cercle trigonométrique/.test(t))return'On repère un angle sur un cercle de rayon 1 : son abscisse est le cosinus et son ordonnée le sinus.';
+  if(/produit scalaire/.test(t))return'En coordonnées, on multiplie les abscisses entre elles et les ordonnées entre elles, puis on additionne. Si le résultat est 0, les vecteurs sont perpendiculaires.';
+  if(/probabilité conditionnelle/.test(t))return'On ne regarde plus toute la population : on se limite au groupe indiqué en indice, puis on calcule la proportion recherchée dans ce groupe.';
+  if(/espérance/.test(t))return'L’espérance est le gain moyen théorique sur un très grand nombre de répétitions : on multiplie chaque valeur par sa probabilité puis on additionne.';
+  if(/variance/.test(t))return'La variance mesure à quel point les valeurs s’écartent de la moyenne. L’écart-type est sa racine carrée et s’exprime dans la même unité que la variable.';
+  if(/narrateur/.test(t))return'Le narrateur est la voix qui raconte. Il peut être un personnage de l’histoire, mais ce n’est pas automatiquement l’auteur réel.';
+  if(/focalisation/.test(t))return'La focalisation indique quelles informations le lecteur reçoit : celles d’un personnage, seulement ce qu’on peut observer, ou davantage que tout personnage.';
+  if(/didascalie/.test(t))return'C’est une indication écrite par l’auteur pour guider le jeu, les gestes, le décor ou la mise en scène ; elle n’est généralement pas prononcée.';
+  if(/double énonciation/.test(t))return'Au théâtre, une réplique s’adresse au personnage présent sur scène, mais aussi au public qui l’entend.';
+  if(/ironie/.test(t))return'L’auteur fait comprendre autre chose que le sens littéral, souvent en montrant un décalage ou une contradiction.';
+  if(/métaphore/.test(t))return'La métaphore rapproche deux réalités sans outil de comparaison comme « comme » : elle crée une image pour faire comprendre ou ressentir une idée.';
+  if(/comparaison/.test(t))return'La comparaison rapproche deux réalités avec un outil comme « comme », « tel » ou « semblable à ».';
+  if(/personnification/.test(t))return'On attribue à un objet, un animal ou une idée un comportement ou une caractéristique humaine.';
+  if(/hyperbole/.test(t))return'L’hyperbole exagère volontairement pour donner plus de force à une émotion ou à une idée.';
+  if(/allégorie/.test(t))return'Une idée abstraite est représentée par une image ou un personnage concret, par exemple la Justice représentée avec une balance.';
+  if(/enjambement/.test(t))return'La phrase continue au vers suivant : cette continuité peut accélérer le rythme ou mettre en valeur un mot.';
+  if(/thèse/.test(t))return'La thèse est la réponse ou l’opinion que le texte cherche à faire accepter.';
+  if(/argument/.test(t))return'Un argument est une raison qui soutient la thèse. Un exemple précis sert à le rendre plus concret.';
+  if(/écosystème/.test(t))return'Un écosystème réunit les êtres vivants d’un lieu et leur milieu (eau, sol, climat), ainsi que les relations entre eux.';
+  if(/énergie cinétique/.test(t))return'C’est l’énergie liée au mouvement : plus un objet est rapide ou massif, plus elle est grande.';
+  if(/énergie potentielle/.test(t))return'C’est une énergie stockée grâce à la position ou à la configuration d’un système, par exemple un objet placé en hauteur.';
+  if(/identité/.test(t))return'C’est la façon dont une personne ou un groupe se définit et est reconnu ; elle peut évoluer au contact d’autres cultures et expériences.';
+  if(/migration/.test(t))return'C’est un déplacement durable d’un lieu vers un autre. Pour l’analyser, on cherche les raisons du départ, le trajet et les effets sur les personnes.';
+  if(/offre/.test(t)&&/demande/.test(t))return'Le marché met en relation les quantités que les vendeurs veulent proposer et celles que les acheteurs veulent acheter.';
+  if(/prix d’équilibre|équilibre/.test(t))return'C’est le prix pour lequel la quantité proposée par les vendeurs correspond à la quantité demandée par les acheteurs.';
+  return'En mots simples : '+text.replace(/^[^:]+:\s*/,'').trim();
+}
+function plainLanguageNotion(subject,chapter,raw,lesson){
+  const idx=raw.indexOf(':'),term=idx>0?raw.slice(0,idx).trim():raw.trim(),definition=idx>0?raw.slice(idx+1).trim():raw.trim();
+  let explain=subject.id==='maths'?simpleMathExplanation(raw):simpleMathExplanation(term+'. '+definition);
+  let use;
+  if(subject.id==='maths')use='Repère les données dans l’énoncé, choisis la formule adaptée, remplace les lettres par les valeurs et vérifie que le résultat répond bien à la question.';
+  else if(subject.id==='francais')use='Dans un texte, repère un passage précis qui montre cette notion, puis explique l’effet qu’elle produit et son lien avec l’idée du chapitre.';
+  else if(['anglais','espagnol','llcer'].includes(subject.id))use='Repère cette notion dans le document, observe les mots ou la construction grammaticale, puis réutilise-la dans une phrase personnelle.';
+  else if(subject.id==='histoire')use='Situe le fait dans le temps et l’espace, nomme les acteurs, puis explique une cause et une conséquence.';
+  else if(subject.id==='geo')use='Indique l’échelle et le lieu concernés, les acteurs impliqués et les flux ou transformations observés.';
+  else if(subject.id==='ses')use='Nomme les acteurs économiques ou sociaux, la ressource ou la règle en jeu, puis explique le mécanisme et son effet.';
+  else if(subject.id==='hggsp')use='Identifie les acteurs et leurs objectifs, précise l’échelle du phénomène, puis appuie ton explication sur un exemple ou une source.';
+  else use='Observe le phénomène, nomme les grandeurs qui changent, précise leurs unités et relie l’observation à la notion du cours.';
+  return'### '+term+'\nDéfinition du cours : '+definition+'\nEn clair : '+explain+'\nComment l’utiliser : '+use;
+}
+function extraCourseNotions(subject,chapter){
+  if(subject.id==='francais'&&/poésie/i.test(chapter))return[
+    ['Allitération','Répétition de consonnes ; elle peut créer un effet de sonorité ou de rythme.'],
+    ['Assonance','Répétition de sons voyelles ; elle contribue à la musicalité du vers.'],
+    ['Personnification','Attribuer des caractéristiques humaines à un objet, un animal ou une idée.'],
+    ['Hyperbole','Exagération volontaire qui amplifie une émotion ou une idée.'],
+    ['Anaphore','Répéter un mot ou groupe de mots au début de plusieurs phrases ou vers pour insister.']
+  ];
+  if(subject.id==='francais'&&/littérature d’idées/i.test(chapter))return[
+    ['Argumentation directe','L’auteur défend son idée ouvertement avec des arguments et des exemples.'],
+    ['Argumentation indirecte','Une histoire, une fable ou un personnage permet de faire passer une idée.'],
+    ['Registre polémique','Écriture qui attaque vivement une idée ou un adversaire.'],
+    ['Concession','Reconnaître une part de vérité à l’objection avant de défendre sa thèse.']
+  ];
+  if(subject.id==='anglais')return[
+    ['Present simple','Habitude ou fait général : “She plays”; avec he/she/it, le verbe prend généralement -s.'],
+    ['Past simple','Action terminée située dans le passé : “We visited London last year.”'],
+    ['Present perfect','Have/has + participe passé ; fait passé relié au présent, expérience ou résultat : “I have lost my keys.”'],
+    ['Voix passive','Be conjugué au temps voulu + participe passé ; on met en avant ce qui subit l’action.'],
+    ['Modaux','Can, must, should, might expriment capacité, obligation, conseil ou possibilité et sont suivis d’une base verbale.']
+  ];
+  if(subject.id==='espagnol')return[
+    ['Ser','Verbe utilisé notamment pour identifier, caractériser ou indiquer l’origine : “Soy francesa”.'],
+    ['Estar','Verbe utilisé notamment pour un état ou une localisation : “Estoy cansada”, “Madrid está en España”.'],
+    ['Pretérito indefinido','Action passée présentée comme achevée : “Ayer visité el museo”.'],
+    ['Pretérito imperfecto','Description, habitude ou situation en cours dans le passé : “Cuando era niña, leía mucho”.'],
+    ['Gustar','On dit “Me gusta el libro” (le livre me plaît) ; le verbe s’accorde avec la chose appréciée.']
+  ];
+  return[];
+}
+function historyRepères(chapter){
+  const c=chapter.toLowerCase();
+  if(/europe face aux révolutions/.test(c))return'1789 : début de la Révolution française ; 1792 : proclamation de la République ; 1799 : coup d’État de Bonaparte ; 1804 : Napoléon devient empereur ; 1815 : congrès de Vienne ; 1830 et 1848 : nouvelles révolutions.';
+  if(/nationalités/.test(c))return'1848 : révolution et naissance de la IIe République ; 1852 : début du Second Empire ; 1870 : chute du Second Empire et proclamation de la IIIe République ; 1871 : proclamation de l’Empire allemand.';
+  if(/iii.? république/.test(c))return'1870-1940 : période de la IIIe République ; 1881-1882 : lois scolaires de Jules Ferry ; 1894-1906 : affaire Dreyfus ; 1905 : loi de séparation des Églises et de l’État.';
+  if(/première guerre mondiale/.test(c))return'1914-1918 : Première Guerre mondiale ; 1916 : bataille de Verdun ; 11 novembre 1918 : armistice.';
+  if(/fin des empires européens/.test(c))return'La guerre de 1914-1918 contribue à l’effondrement des empires russe, allemand, austro-hongrois et ottoman. 1917 : révolutions en Russie ; 1919 : traité de Versailles.';
+  if(/industrialisation/.test(c))return'Au XIXe siècle, la machine à vapeur, le charbon, les chemins de fer et les usines transforment progressivement la production et le travail. Le rythme et les effets varient selon les régions et les secteurs.';
+  return'';
+}
+function courseVersions(s,chapter,lesson,docs){
+  if(!lesson&&!docs.length)return courseVersionsBase(s,chapter,lesson,docs);
+  const pieces=[];
+  pieces.push('# '+chapter,'','## Question centrale','Ce chapitre aide à comprendre : '+(lesson?.summary||'les notions présentes dans tes documents.'),'');
+  if(lesson){
+    pieces.push('## Notions expliquées une par une');
+    const all=[...(lesson.defs||[]).map(d=>plainLanguageNotion(s,chapter,d,lesson))];
+    for(const n of extraCourseNotions(s,chapter))all.push(plainLanguageNotion(s,chapter,n[0]+': '+n[1],lesson));
+    pieces.push(all.join('\n\n'),'');
+    const timeline=s.id==='histoire'?historyRepères(chapter):'';
+    if(timeline)pieces.push('## Repères historiques et dates',timeline,'');
+    if(s.id==='anglais')pieces.push('## Grammaire utile pour s’exprimer',extraCourseNotions(s,chapter).map(x=>'• '+x[0]+' : '+x[1]).join('\n'),'');
+    if(s.id==='espagnol')pieces.push('## Grammaire utile pour s’exprimer',extraCourseNotions(s,chapter).map(x=>'• '+x[0]+' : '+x[1]).join('\n'),'');
+    pieces.push('## Idée générale en mots simples',lesson.summary,'');
+    pieces.push('## Méthode pas à pas');
+    const steps=String(lesson.method||'Relis chaque notion et vérifie-la dans un exercice.').split(/(?<=[.!?])\s+|;\s*/).map(x=>x.trim()).filter(Boolean);
+    pieces.push(steps.map((x,i)=>(i+1)+'. '+x).join('\n'),'');
+    pieces.push('## Exemple expliqué',lesson.example||'Reprends un exemple de ton cours et explique chaque étape.','');
+    if(s.id==='histoire')pieces.push('## Contexte historique','Relie les dates aux acteurs, aux lieux, aux causes et aux conséquences. Les repères ci-dessus donnent la chronologie de départ ; vérifie les événements étudiés avec le document et les consignes de ton professeur.','');
+  }
+  if(docs.length){
+    pieces.push('## Tes documents de cours');
+    docs.forEach(d=>pieces.push('### '+d.name,d.text,''));
+  }
+  pieces.push('## Comment vérifier que tu as compris','Tu dois pouvoir expliquer chaque mot important avec tes propres mots, refaire l’exemple sans regarder et donner une situation où la notion s’applique.');
+  const detailed=pieces.join('\n');
+  const notionList=lesson?(lesson.defs||[]).concat(extraCourseNotions(s,chapter).map(n=>n[0]+': '+n[1])):[];
+  const summary=['# '+chapter+' — les notions essentielles','',lesson?.summary||'','',...notionList.map(x=>'• '+x),'',lesson?'Exemple : '+lesson.example:''];
+  const active=['# '+chapter+' — révision active','',...(lesson?.defs||[]).map((x,i)=>(i+1)+'. Explique avec tes mots : '+x.split(':')[0]),'',...(lesson?.defs||[]).map((x,i)=>(i+1)+'. Donne un exemple concret qui illustre : '+x.split(':')[0])];
+  const out=[{title:'Cours expliqué pas à pas',body:detailed},{title:'Fiche de notions',body:summary.join('\n')},{title:'Révision active',body:active.join('\n')}];
+  if(docs.length)out.push({title:'Documents importés',body:docs.map(d=>'# '+d.name+'\n\n'+d.text).join('\n\n')});
+  return out;
 }
