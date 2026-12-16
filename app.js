@@ -208,16 +208,7 @@ function saveChapterQuiz(id,chapter){
   alert('Questionnaire de « '+chapter+' » enregistré. Tu peux aussi le démarrer directement.');
   renderLesson(subj(id),chapter);
 }
-const topicQuizObserver=new MutationObserver(()=>{
-  const header=$('#app .pagehead'),id=location.hash.match(/^#subject\/([^/?]+)/)?.[1],chapter=location.hash.match(/^#subject\/[^/]+\/(.+)$/)?.[1];
-  if(!header||!id||!chapter||$('#topicQuestionnaires'))return;
-  let title;try{title=decodeURIComponent(chapter)}catch{title=chapter}
-  const saved=(data.savedQuizzes||[]).filter(q=>q.subject===id&&q.chapter===title);
-  const panel=document.createElement('section');panel.id='topicQuestionnaires';panel.className='evalcard';panel.style.margin='0 0 14px';
-  panel.innerHTML='<h2>Questionnaires · '+esc(title)+'</h2><p class="muted">Questions variées sur ce thème. La note est sur 20 : 18 points pour les connaissances et 2 pour l’expression écrite.</p><div class="actions"><button class="primary" onclick="startPersonalQuiz(\''+id+'\',\''+esc(title)+'\')">Commencer le questionnaire</button><button class="secondary" onclick="saveChapterQuiz(\''+id+'\',\''+esc(title)+'\')">Enregistrer une série</button></div>'+saved.map(q=>'<div class="reminderrow"><span>'+esc(q.title)+' · '+new Date(q.date).toLocaleDateString('fr-FR')+'</span><button class="secondary" onclick="startSavedQuiz('+q.id+')">Refaire</button></div>').join('');
-  header.after(panel);
-});
-topicQuizObserver.observe($('#app'),{childList:true,subtree:true});
+
 
 
 /* Questionnaires par thème : variantes, bouton de démarrage et barème 18 + 2. */
