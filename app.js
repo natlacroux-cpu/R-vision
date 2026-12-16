@@ -304,9 +304,9 @@ topicQuizObserver.observe($('#app'),{childList:true,subtree:true});
 /* Séries réellement diversifiées et exercices calculés à données variables. */
 function qrand(min,max){return Math.floor(Math.random()*(max-min+1))+min}
 function polyText(a,b,c){
-  const part=(n,v)=>{if(!v)return'';const sign=n<0?' − ':' + ',abs=Math.abs(n),coef=abs===1&&v!=='const'?'':String(abs);return sign+coef+v}
+  const part=(n,v)=>{if(!n)return'';const sign=n<0?' − ':' + ',abs=Math.abs(n),value=v?(abs===1?'':String(abs))+v:String(abs);return sign+value};
   let out=(a===1?'':a===-1?'−':String(a))+'x²';
-  out+=part(b,'x');out+=part(c,'const');return out.replace(' + -',' − ');
+  out+=part(b,'x');out+=part(c,'');return out;
 }
 function questionsForChapter(id,chapter){
   let base=questionsForChapterPrior(id,chapter)||[];
