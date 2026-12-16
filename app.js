@@ -212,7 +212,7 @@ function saveChapterQuiz(id,chapter){
 
 
 /* Questionnaires par thème : variantes, bouton de démarrage et barème 18 + 2. */
-function questionsForChapter(id,chapter){
+function questionsForChapterPrior(id,chapter){
   const base=questionsForChapterBase(id,chapter),out=[];
   for(const item of base){
     const original=item.q||'',variants=[];
@@ -299,3 +299,130 @@ const topicQuizObserver=new MutationObserver(()=>{
   header.after(panel);
 });
 topicQuizObserver.observe($('#app'),{childList:true,subtree:true});
+
+
+/* Séries réellement diversifiées et exercices calculés à données variables. */
+function qrand(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+function polyText(a,b,c){
+  const part=(n,v)=>{if(!v)return'';const sign=n<0?' − ':' + ',abs=Math.abs(n),coef=abs===1&&v!=='const'?'':String(abs);return sign+coef+v}
+  let out=(a===1?'':a===-1?'−':String(a))+'x²';
+  out+=part(b,'x');out+=part(c,'const');return out.replace(' + -',' − ');
+}
+function questionsForChapter(id,chapter){
+  let base=questionsForChapterPrior(id,chapter)||[];
+  const more=[];
+  if(id==='maths'&&/second degré|polynôme/i.test(chapter)){
+    const r1=qrand(-5,4),r2=qrand(r1+1,7),a=qrand(1,3),b=-a*(r1+r2),c=a*r1*r2;
+    const eq=polyText(a,b,c);
+    const calcDelta=b*b-4*a*c;
+    more.push({q:'Calcule le discriminant Δ de '+eq+' = 0. Réponds par un nombre.',a:String(calcDelta),accepted:['Δ='+calcDelta,'Delta='+calcDelta],shortAnswer:true,ex:'Δ=b²−4ac, avec a='+a+', b='+b+' et c='+c+'.',hint:'Identifie a, b et c avant d’appliquer la formule.'});
+    more.push({q:'Résous '+eq+' = 0. Écris les deux racines séparées par « et ».',a:r1+' et '+r2,accepted:[r1+'; '+r2,r1+', '+r2,'x='+r1+' et x='+r2],shortAnswer:true,ex:'Le trinôme se factorise en '+a+'(x−('+r1+'))(x−('+r2+')).',hint:'Cherche les deux racines ou calcule Δ.'});
+    const h=qrand(-4,5),k=qrand(-6,6),aa=qrand(1,3);
+    more.push({q:'La fonction est écrite sous forme canonique f(x)='+aa+'(x−('+h+'))²+('+k+'). Donne les coordonnées du sommet sous la forme « (x ; y) ».',a:'('+h+' ; '+k+')',accepted:[h+'; '+k,'('+h+','+k+')',h+' ; '+k],shortAnswer:true,ex:'Dans a(x−h)²+k, le sommet est S(h ; k).',hint:'Lis directement h et k dans la forme canonique.'});
+    const t=qrand(-3,6),val=a*(t-r1)*(t-r2);
+    more.push({q:'On considère f(x)='+a+'(x−('+r1+'))(x−('+r2+')). Calcule f('+t+'). Réponds par un nombre.',a:String(val),accepted:['f('+t+')='+val],shortAnswer:true,ex:'Remplace x par '+t+' : '+a+'×('+t+'−('+r1+'))×('+t+'−('+r2+'))='+val+'.',hint:'Remplace x par '+t+' dans chaque facteur.'});
+    more.push({q:'Un ballon suit approximativement la hauteur h(t)=−5(t−2)²+20. Quelle est sa hauteur maximale ?',a:'20',accepted:['20 m','20 mètres'],shortAnswer:true,ex:'La forme canonique montre un sommet de hauteur 20.',hint:'La parabole est tournée vers le bas : sa hauteur maximale est l’ordonnée du sommet.'});
+    const r3=qrand(1,6),r4=r3+qrand(1,5),aa2=qrand(1,3);
+    more.push({q:'Factorise '+aa2+'x²−'+aa2*(r3+r4)+'x+'+aa2*r3*r4+'. Écris le produit de deux facteurs du premier degré.',a:aa2+'(x−'+r3+')(x−'+r4+')',accepted:[aa2+'(x - '+r3+')(x - '+r4+')'],shortAnswer:true,ex:'Les racines sont '+r3+' et '+r4+'.',hint:'Les deux facteurs s’annulent aux racines.'});
+    base=base.concat(more);
+  }
+  const expanded=[];
+  for(const item of base){
+    expanded.push({...item});
+    const def=String(item.ex||'').match(/(?:Dans la fiche\s*:\s*|D’après ton cours\s*:\s*)([^:]{2,70})\s*:\s*(.+)$/i);
+    if(def)expanded.push({...item,q:'Explique avec tes mots ce que signifie « '+def[1].trim()+' ».',a:def[2].trim(),choices:null,shortAnswer:true,accepted:[def[2].trim()]});
+    if(item.choices&&item.a)expanded.push({...item,q:'Réponds sans propositions : '+item.q,choices:null,shortAnswer:true});
+    const l=lessons[id]?.[chapter];
+    if(l?.summary&&expanded.filter(x=>x.type==='summary-recall').length===0){
+      expanded.push({q:'En une phrase, résume l’idée centrale de « '+chapter+' ».',a:l.summary,shortAnswer:true,type:'summary-recall',accepted:[l.summary],ex:'Idée essentielle : '+l.summary,hint:'Reprends la notion principale et son rôle.'});
+    }
+  }
+  return expanded;
+}
+function makeFreshBank(id,chapter,evaluation,difficulty){
+  let pool=chapter?questionsForChapter(id,chapter):questionsForSubject(id);
+  if(!chapter&&(qbank[id]||[]).length)pool=pool.concat(qbank[id]);
+  const prior=data.scores.filter(x=>x.subject===id&&(!chapter||x.chapter===chapter)).slice(-1)[0];
+  if(prior?.answers?.length){const asked=new Set(prior.answers.map(a=>a.q));pool.sort((a,b)=>Number(asked.has(a.q))-Number(asked.has(b.q)))}
+  pool.sort(()=>Math.random()-.5);
+  const bank=pool.slice(0,Math.min(questionCount(difficulty),pool.length));
+  if(!bank.length)return[];
+  /* La majorité des exercices demandent une réponse rédigée ou un calcul saisi. */
+  const target=Math.max(1,Math.ceil(bank.length*.75));
+  let typed=bank.filter(q=>q.shortAnswer||!q.choices).length;
+  for(let i=0;i<bank.length&&typed<target;i++){
+    const q=bank[i];
+    if(q.choices&&q.a){bank[i]={...q,choices:null,shortAnswer:true,q:q.q+' Écris ta réponse.'};typed++}
+  }
+  const points=18/bank.length;
+  return bank.map(q=>({...q,points:Math.round(points*100)/100}));
+}
+function checkAnswer(){
+  const q=currentQuiz.bank[currentQuiz.i],typed=$('#answerInput')?.value||'',user=currentQuiz.selected||typed.trim();
+  const norm=x=>String(x??'').toLocaleLowerCase('fr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[.,!?;:()]/g,'').replace(/\s+/g,' ').trim();
+  const accepted=[q.a,...(q.accepted||[])].map(norm),given=norm(user),correct=accepted.includes(given)||(q.numericAnswer!==undefined&&Number(given.replace(',','.'))===Number(q.numericAnswer));
+  if(correct)currentQuiz.correct++;
+  currentQuiz.answers.push({q:q.q,user,correct,expected:q.a,explanation:q.ex||'',shortAnswer:!!q.shortAnswer});
+  const prefs=data.prefs||{};
+  if(prefs.immediate||currentQuiz.i===currentQuiz.bank.length-1){
+    $('#feedback').innerHTML='<div class="feedback '+(correct?'ok':'no')+'"><strong>'+(correct?'Bonne réponse !':'Ta réponse est à corriger.')+'</strong>'+(!correct?'<br>Réponse attendue : <b>'+esc(q.a)+'</b>':'')+(prefs.explain?'<br>'+esc(q.ex||'Relis la notion correspondante dans la fiche.'):'')+'</div>';
+    if(currentQuiz.i<currentQuiz.bank.length-1){const b=document.querySelector('.quiz .primary');b.textContent='Question suivante';b.onclick=nextQuestion;return}
+  }
+  nextQuestion();
+}
+function finishQuiz(){
+  const written=currentQuiz.answers.filter(a=>a.shortAnswer);
+  const writingRows=written.map(a=>scoreWriting(a.user)),avgKey=k=>writingRows.length?writingRows.reduce((n,x)=>n+x[k],0)/writingRows.length:0;
+  const spelling=Math.round(avgKey('spelling')*100)/100,presentation=Math.round(avgKey('presentation')*100)/100,expression=spelling+presentation;
+  const knowledge=currentQuiz.answers.reduce((n,a)=>n+(a.correct?(currentQuiz.bank.find(q=>q.q===a.q)?.points||0):0),0);
+  const grade=Math.round(Math.min(20,knowledge+expression)*100)/100;
+  const notes=[...new Set(writingRows.flatMap(x=>x.notes))];
+  const record={id:Date.now(),subject:currentQuiz.id,chapter:currentQuiz.chapter||null,score:Math.round(grade*5),grade20:grade,date:new Date().toISOString(),evaluation:currentQuiz.evaluation,difficulty:currentQuiz.difficulty,answers:currentQuiz.answers,errors:currentQuiz.answers.filter(a=>!a.correct),questions:currentQuiz.bank,maxPoints:20,knowledgePoints:knowledge,writing:{spelling,presentation,total:expression,notes}};
+  data.scores.push(record);save();
+  const again=currentQuiz.chapter?'startPersonalQuiz("'+currentQuiz.id+'","'+esc(currentQuiz.chapter)+'")':'startSubjectQuiz("'+currentQuiz.id+'",'+currentQuiz.evaluation+')';
+  let html='<section class="quiz"><span class="eyebrow">'+(currentQuiz.evaluation?'ÉVALUATION TERMINÉE':'QUESTIONNAIRE TERMINÉ')+'</span><h2>'+grade+'/20</h2><p>Connaissances : '+Math.round(knowledge*100)/100+'/18 · Orthographe : '+spelling+'/1 · Présentation : '+presentation+'/1.</p><p class="muted">L’orthographe automatique est indicative. Le correcteur français de ton appareil peut aussi signaler des erreurs.</p>';
+  if(notes.length)html+='<p class="notice">'+notes.map(esc).join(' · ')+'</p>';
+  html+=currentQuiz.answers.map(a=>{const q=currentQuiz.bank.find(x=>x.q===a.q);return '<div class="feedback '+(a.correct?'ok':'no')+'"><strong>'+(a.correct?'✓':'×')+' '+esc(a.q)+'</strong><br>Ta réponse : '+esc(a.user||'aucune réponse')+'<br>'+(!a.correct?'Réponse attendue : <b>'+esc(a.expected||q?.a||'')+'</b><br>':'')+esc(a.explanation||q?.ex||'Revois la notion dans le cours.')+'</div>'}).join('');
+  html+='<div class="actions"><button class="primary" onclick="'+again+'">Nouvelles questions</button><button class="secondary" onclick="saveFinishedQuiz()">Enregistrer cette série</button><button class="secondary" onclick="renderSubject(\''+currentQuiz.id+'\')">Retour à la matière</button></div></section>';
+  ($('#tabcontent')||$('#topicQuestionnaires')||$('#app')).innerHTML=html;
+}
+/* Profil local : le site adapte les mises en situation aux activités choisies. */
+const favoriteActivities=['Sport','Musique','Lecture','Jeux vidéo','Dessin / arts','Cuisine','Danse','Nature / jardinage','Voyages','Animaux','Cinéma / séries','Bricolage','Photographie'];
+window.profileEditing=window.profileEditing??true;
+function renderProfilePanel(){
+  const anchor=$('#subjects');if(!anchor)return;
+  let panel=$('#profilePanel');const p=data.profile||{nickname:'',activities:[]},editing=window.profileEditing||!p.nickname;
+  const opts=favoriteActivities.map(a=>'<label class="toggle"><input class="favoriteActivity" type="checkbox" value="'+esc(a)+'" '+(p.activities.includes(a)?'checked':'')+'> '+esc(a)+'</label>').join('');
+  const extras=p.activities.filter(a=>!favoriteActivities.includes(a)).join(', ');
+  const content=editing
+    ?'<form onsubmit="saveProfile(event)"><label class="field">Ton surnom<input id="profileNickname" class="answer" maxlength="30" required value="'+esc(p.nickname)+'" placeholder="Comment le site t’appelle ?"></label><p class="muted">Quelles activités aimes-tu ? Coche autant de propositions que tu veux, puis ajoute les tiennes.</p><div class="grid">'+opts+'</div><label class="field">Mes autres activités<textarea id="profileOther" class="answer" rows="3" placeholder="Tu peux en écrire autant que tu veux, séparées par des virgules ou des retours à la ligne.">'+esc(extras)+'</textarea></label><button class="primary">Enregistrer mon profil</button></form>'
+    :'<p>Salut <strong>'+esc(p.nickname)+'</strong> ! Les exemples des cours pourront s’inspirer de : '+esc(p.activities.join(', ')||'tes activités')+'.</p><button class="secondary" onclick="window.profileEditing=true;renderProfilePanel()">Modifier mon profil</button>';
+  if(!panel){panel=document.createElement('section');panel.id='profilePanel';panel.className='evalcard';anchor.before(panel)}
+  panel.innerHTML='<span class="eyebrow">TON PROFIL</span><h2>'+(editing?'Faisons connaissance':'Bonjour, '+esc(p.nickname))+'</h2>'+content;
+}
+function saveProfile(event){
+  event.preventDefault();
+  const nickname=$('#profileNickname')?.value.trim();if(!nickname)return;
+  const selected=[...document.querySelectorAll('.favoriteActivity:checked')].map(e=>e.value);
+  const extra=($('#profileOther')?.value||'').split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean);
+  data.profile={nickname,activities:[...new Set([...selected,...extra])]};
+  save();window.profileEditing=false;renderProfilePanel();
+}
+function personalExample(subjectId,chapter){
+  const p=data.profile;if(!p?.nickname||!p.activities?.length)return'';
+  const activity=p.activities[Math.floor(Math.random()*p.activities.length)],n=p.nickname;
+  let line;
+  if(subjectId==='maths')line='Pendant '+activity+', imagine mesurer un score, une durée, une distance ou une trajectoire : les outils du thème « '+chapter+' » aident à mettre cette situation en nombres et à la raisonner.';
+  else if(['anglais','espagnol','llcer'].includes(subjectId))line='Pendant '+activity+', repère une consigne, une expression ou une référence culturelle dans une autre langue. Relie-la au vocabulaire et aux idées du thème « '+chapter+' ».';
+  else if(['physique','svt','enseignement-scientifique'].includes(subjectId))line='Pendant '+activity+', observe un phénomène, un mouvement, un son, un organisme ou une mesure. Demande-toi comment les notions de « '+chapter+' » permettent de l’expliquer.';
+  else if(['ses','hggsp','histoire','geographie'].includes(subjectId))line='Pendant '+activity+', repère un choix, une règle, une dépense, un lieu ou une information. Analyse cette situation avec les notions de « '+chapter+' ».';
+  else if(subjectId==='francais')line='Pendant '+activity+', observe une histoire, un texte, une chanson ou un dialogue. Cherche comment les procédés du thème « '+chapter+' » changent le sens ou l’effet produit.';
+  else line='Pendant '+activity+', trouve une situation concrète qui pourrait illustrer « '+chapter+' », puis explique ce que le cours t’aide à comprendre.';
+  return'<article id="personalExample" class="lesson" style="margin-top:14px"><h2>Un exemple lié à tes goûts</h2><p><strong>'+esc(n)+' · '+esc(activity)+'</strong></p><p>'+esc(line)+'</p><p class="muted">Essaie de nommer la notion précise du cours qui permet de faire le lien.</p></article>';
+}
+const profileObserver=new MutationObserver(()=>{
+  if($('#subjects')&&!$('#profilePanel')){window.profileEditing=!(data.profile?.nickname);renderProfilePanel()}
+  const first=$('#app .pagehead~.lesson'),mind=$('#mindmapPanel'),id=location.hash.match(/^#subject\/([^/?]+)/)?.[1],raw=location.hash.match(/^#subject\/[^/]+\/(.+)$/)?.[1];
+  if(first&&mind&&!$('#personalExample')&&id&&raw){let chapter;try{chapter=decodeURIComponent(raw)}catch{chapter=raw}const html=personalExample(id,chapter);if(html)first.after(document.createRange().createContextualFragment(html))}
+});
+profileObserver.observe($('#app'),{childList:true,subtree:true});
