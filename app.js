@@ -308,7 +308,7 @@ function polyText(a,b,c){
   let out=(a===1?'':a===-1?'−':String(a))+'x²';
   out+=part(b,'x');out+=part(c,'');return out;
 }
-function questionsForChapter(id,chapter){
+function questionsForChapterPriorV2(id,chapter){
   let base=questionsForChapterPrior(id,chapter)||[];
   const more=[];
   if(id==='maths'&&/second degré|polynôme/i.test(chapter)){
@@ -339,7 +339,7 @@ function questionsForChapter(id,chapter){
   }
   return expanded;
 }
-function makeFreshBank(id,chapter,evaluation,difficulty){
+function makeFreshBankPriorV2(id,chapter,evaluation,difficulty){
   let pool=chapter?questionsForChapter(id,chapter):questionsForSubject(id);
   if(!chapter&&(qbank[id]||[]).length)pool=pool.concat(qbank[id]);
   const prior=data.scores.filter(x=>x.subject===id&&(!chapter||x.chapter===chapter)).slice(-1)[0];
@@ -483,3 +483,114 @@ function saveProfile(event){
 renderProfilePanel();
 renderAccountPanel();
 initializeGoogleAccount();
+
+
+/* Calculs et problèmes concrets renouvelés pour chaque thème de mathématiques. */
+function mathExercise(prompt,answer,accepted,explanation,hint){
+  return{q:prompt,a:String(answer),accepted:(accepted||[]).map(String),ex:explanation,hint,shortAnswer:true,isCalculation:true};
+}
+function questionsForChapter(id,chapter){
+  const base=questionsForChapterPriorV2(id,chapter)||[];
+  if(id!=='maths')return base;
+  let more=[];
+  if(/suite/i.test(chapter)){
+    const first=qrand(5,18),step=qrand(2,7),n=qrand(6,12),term=first+(n-1)*step;
+    more.push(mathExercise('Tu verses '+first+' € dans une cagnotte la première semaine, puis '+step+' € de plus chaque semaine. Combien verses-tu la semaine '+n+' ?',term,[term+' €'], 'La somme versée chaque semaine forme une suite arithmétique.','Utilise uₙ=u₁+(n−1)r.'));
+    const total=n*(2*first+(n-1)*step)/2;
+    more.push(mathExercise('Pour ce même défi d’épargne, combien as-tu versé au total après '+n+' semaines ?',total,[total+' €'],'La somme des n premiers termes vaut n(u₁+uₙ)/2.','Calcule d’abord uₙ, puis la somme de la suite arithmétique.'));
+    const start=qrand(2,8),ratio=qrand(2,3),period=qrand(3,5),growth=start*Math.pow(ratio,period);
+    more.push(mathExercise('Une vidéo reçoit '+start+' vues le premier jour et le nombre de vues est multiplié par '+ratio+' chaque jour. Selon ce modèle, combien en reçoit-elle le jour '+(period+1)+' ?',growth,[growth+' vues'],'C’est une suite géométrique : uₙ=u₁×qⁿ⁻¹.','Multiplie la valeur initiale par le facteur '+ratio+' autant de fois que nécessaire.'));
+    more.push(mathExercise('Une plante mesure '+first+' cm et grandit de '+step+' cm par semaine. Quelle taille atteint-elle après '+(n-1)+' semaines ?',first+step*(n-1),[(first+step*(n-1))+' cm'],'La taille augmente de la même quantité chaque semaine.','C’est une évolution arithmétique.'));
+  }else if(/vocabulaire|logique|algorithmique/i.test(chapter)){
+    const price=qrand(3,9),qty=qrand(4,12),discount=qrand(2,5),total=price*qty-discount;
+    more.push(mathExercise('Un club achète '+qty+' entrées à '+price+' € chacune et reçoit une réduction de '+discount+' €. Quel est le montant payé ?',total,[total+' €'],'Multiplie le prix unitaire par la quantité, puis retire la réduction.','Traduis la situation par '+qty+'×'+price+'−'+discount+'.'));
+    const n=qrand(4,9),sum=n*(n+1)/2;
+    more.push(mathExercise('Un algorithme met total à 0, puis ajoute successivement 1, 2, …, '+n+'. Quelle valeur affiche-t-il à la fin ?',sum,['total = '+sum],'Il additionne les entiers de 1 à '+n+'.','Additionne les nombres de 1 à '+n+' ou utilise n(n+1)/2.'));
+    const a=qrand(2,8),b=qrand(2,8),c=qrand(1,8),result=a*b+c;
+    more.push(mathExercise('Un programme calcule d’abord '+a+'×'+b+', puis ajoute '+c+'. Quelle valeur obtient-on ?',result,[String(a*b)+'+'+c],'On respecte l’ordre des opérations : multiplication avant addition.','Commence par le produit.'));
+    const first=qrand(10,30),difference=qrand(3,12);
+    more.push(mathExercise('Un budget est de '+first+' €. Le programme retire '+difference+' € trois fois. Quel solde reste-t-il ?',first-3*difference,[(first-3*difference)+' €'],'La boucle effectue trois soustractions de '+difference+'.','Calcule '+first+'−3×'+difference+'.'));
+  }else if(/polynôme|second degré/i.test(chapter)){
+    const roots=[[1,4],[2,5],[-2,3],[-3,1],[0,4]][qrand(0,4)],r1=roots[0],r2=roots[1],a=qrand(1,3),b=-a*(r1+r2),c=a*r1*r2;
+    const eq=polyText(a,b,c),delta=b*b-4*a*c;
+    more.push(mathExercise('Calcule Δ pour l’équation '+eq+' = 0.',delta,['Δ='+delta,'Delta='+delta],'Δ=b²−4ac='+b+'²−4×'+a+'×'+c+'='+delta+'.','Repère a, b et c en faisant attention aux signes.'));
+    more.push(mathExercise('Résous '+eq+' = 0. Donne les racines séparées par « et ».',r1+' et '+r2,[r1+'; '+r2,r1+', '+r2,'x='+r1+' et x='+r2],'Le trinôme se factorise à partir de ses racines '+r1+' et '+r2+'.','Tu peux chercher deux nombres dont le produit et la somme conviennent.'));
+    const h=qrand(-4,5),k=qrand(-6,6),aa=qrand(1,3),t=qrand(-3,6),val=aa*(t-h)*(t-h)+k;
+    more.push(mathExercise('Une rampe a une hauteur modélisée par h(t)='+aa+'(t−('+h+'))²+('+k+'). Quelle hauteur donne le modèle pour t='+t+' ?',val,[val+' m'],'Remplace t par '+t+' dans l’expression.','Calcule d’abord '+t+'−('+h+'), puis élève au carré.'));
+    more.push(mathExercise('Un ballon suit h(t)=−5(t−2)²+20. Quelle hauteur maximale prédit le modèle ?',20,['20 m','20 mètres'],'La forme canonique indique le sommet de la parabole, de hauteur 20.','Le coefficient devant le carré est négatif : le sommet est un maximum.'));
+  }else if(/dérivation|variations/i.test(chapter)){
+    const a=qrand(1,4),b=qrand(-8,8),c=qrand(-6,9),x=qrand(-3,5),derivative=2*a*x+b;
+    more.push(mathExercise('Pour f(x)='+polyText(a,b,c)+', calcule f′('+x+').',derivative,['f\\u2032('+x+')='+derivative],'f′(x)='+2*a+'x'+(b<0?'−'+Math.abs(b):'+'+b)+', donc f′('+x+')='+derivative+'.','Dérive ax²+bx+c : f′(x)=2ax+b.'));
+    const perimeter=qrand(4,9)*4,half=perimeter/4,area=half*half;
+    more.push(mathExercise('Tu as '+perimeter+' m de bordure pour entourer un carré de jardin. Quelle est son aire maximale ?',area,[area+' m²'],'Un carré maximise l’aire parmi les rectangles de même périmètre : côté '+half+' m.','Calcule le côté : périmètre ÷ 4, puis élève-le au carré.'));
+    const aa=qrand(1,3),bb=qrand(-4,4),xx=qrand(-2,4),fx=aa*xx*xx+bb*xx;
+    more.push(mathExercise('La position d’un objet est modélisée par f(t)='+aa+'t²'+(bb<0?'−'+Math.abs(bb):'+'+bb+'t')+'. Quelle vitesse instantanée donne f′('+xx+') ?',2*aa*xx+bb,['v='+ (2*aa*xx+bb)],'La vitesse instantanée est donnée par la dérivée évaluée en t='+xx+'.','Dérive d’abord la fonction, puis remplace t par '+xx+'.'));
+  }else if(/exponentielle/i.test(chapter)){
+    const start=qrand(2,9)*100,period=qrand(3,6),value=start*Math.pow(2,period);
+    more.push(mathExercise('Une vidéo passe de '+start+' vues à un nombre qui double chaque jour. Selon ce modèle, combien de vues aura-t-elle après '+period+' jours ?',value,[value+' vues'],'Après n doublements, le nombre est multiplié par 2ⁿ.','Calcule '+start+'×2^'+period+'.'));
+    const n=qrand(2,6),pct=10,initial=qrand(2,8)*100,power=initial*Math.pow(1.1,n);
+    const rounded=Math.round(power*100)/100;
+    more.push(mathExercise('Le prix d’un abonnement de '+initial+' € augmente de 10 % par an. Quel prix obtient-on après '+n+' ans, arrondi au centime ?',rounded,[rounded.toFixed(2)+' €',String(rounded).replace('.',',')+' €'],'Une hausse de 10 % multiplie le prix par 1,1 chaque année.','Calcule '+initial+'×1,1^'+n+'.'));
+    const m=qrand(2,8),exp=qrand(2,5),res=m*Math.pow(2,exp);
+    more.push(mathExercise('Calcule f('+exp+') si f(x)='+m+'×2ˣ.',res,['f('+exp+')='+res],'Remplace x par '+exp+' : '+m+'×2^'+exp+'='+res+'.','Commence par calculer 2^'+exp+'.'));
+  }else if(/trigonom/i.test(chapter)){
+    const hyp=[8,10,12,14,16,20][qrand(0,5)],height=hyp/2;
+    more.push(mathExercise('Une rampe de '+hyp+' m forme un angle de 30° avec le sol. Quelle hauteur verticale atteint-elle ?',height,[height+' m'],'sin(30°)=0,5, donc hauteur=0,5×'+hyp+'.','Dans le triangle rectangle, sin(angle)=hauteur/hypoténuse.'));
+    const base=[6,8,10,12,14][qrand(0,4)],diagonal=base*2;
+    more.push(mathExercise('Une échelle de '+diagonal+' m fait un angle de 60° avec le sol. À quelle hauteur touche-t-elle le mur ?',Math.round(diagonal*Math.sin(Math.PI/3)*100)/100,[], 'La hauteur vaut la longueur de l’échelle multipliée par sin(60°).','Utilise sin(60°)=√3/2 ; donne une valeur arrondie au centième.'));
+    const angle=[30,45,60][qrand(0,2)],sin=angle===30?'0,5':angle===60?'0,866':'0,707';
+    more.push({q:'Sur une carte, un chemin mesure 10 m et forme un angle de '+angle+'° avec l’horizontale. Quelle est sa composante verticale, arrondie au centième ?',a:String(Math.round(10*Math.sin(angle*Math.PI/180)*100)/100),accepted:[String(Math.round(10*Math.sin(angle*Math.PI/180)*100)/100).replace('.',',')],ex:'Composante verticale = 10×sin('+angle+'°)≈'+Math.round(10*Math.sin(angle*Math.PI/180)*100)/100+' m.',hint:'La composante verticale est le côté opposé à l’angle.' ,shortAnswer:true,isCalculation:true});
+  }else if(/vecteur|produit scalaire/i.test(chapter)){
+    const ax=qrand(-5,5),ay=qrand(-5,5),bx=qrand(-5,5),by=qrand(-5,5),dot=ax*bx+ay*by;
+    more.push(mathExercise('Calcule le produit scalaire des vecteurs u('+ax+' ; '+ay+') et v('+bx+' ; '+by+').',dot,['u·v='+dot,'u.v='+dot],'u·v='+ax+'×'+bx+'+'+ay+'×'+by+'='+dot+'.','Multiplie les abscisses entre elles et les ordonnées entre elles, puis additionne.'));
+    const triples=[[3,4,5],[5,12,13],[8,15,17]][qrand(0,2)],scale=qrand(1,3);
+    more.push(mathExercise('Pendant une randonnée, tu avances de '+triples[0]*scale+' km vers l’est puis de '+triples[1]*scale+' km vers le nord. Quelle distance à vol d’oiseau te sépare du départ ?',triples[2]*scale,[triples[2]*scale+' km'],'Le déplacement forme un triangle rectangle : distance=√(x²+y²).','Applique le théorème de Pythagore.'));
+    const x=qrand(-4,4),y=qrand(-4,4),xx=qrand(-4,4),yy=qrand(-4,4),norm=(xx-x)*(xx-x)+(yy-y)*(yy-y);
+    more.push(mathExercise('Deux positions sur une carte ont pour coordonnées A('+x+' ; '+y+') et B('+xx+' ; '+yy+'). Calcule AB².',norm,['AB²='+norm],'AB²=(xB−xA)²+(yB−yA)²='+norm+'.','Pour AB², additionne les carrés des différences de coordonnées.'));
+  }else if(/géométrie repérée|repérée/i.test(chapter)){
+    const x=qrand(-6,6),y=qrand(-6,6),xx=qrand(-6,6),yy=qrand(-6,6),mx=(x+xx)/2,my=(y+yy)/2;
+    more.push(mathExercise('Sur une carte, le départ est A('+x+' ; '+y+') et l’arrivée B('+xx+' ; '+yy+'). Quelles sont les coordonnées du milieu du trajet ?',mx+' ; '+my,['('+mx+' ; '+my+')',mx+';'+my,'('+mx+','+my+')'],'Le milieu a pour coordonnées ((xA+xB)/2 ; (yA+yB)/2).','Fais la moyenne des abscisses, puis la moyenne des ordonnées.'));
+    const triple=[[3,4,5],[5,12,13],[8,15,17]][qrand(0,2)],sc=qrand(1,3);
+    more.push(mathExercise('Deux lieux sur un plan sont séparés horizontalement de '+triple[0]*sc+' unités et verticalement de '+triple[1]*sc+'. Quelle est la distance entre eux ?',triple[2]*sc,[triple[2]*sc+' unités'],'La distance vaut √(('+triple[0]*sc+')²+('+triple[1]*sc+')²).','Utilise la formule de distance ou le théorème de Pythagore.'));
+    const px=qrand(-5,5),py=qrand(-5,5),qx=px+qrand(2,8),qy=py+qrand(2,8);
+    more.push(mathExercise('Sur un repère de parc, A('+px+' ; '+py+') et B('+qx+' ; '+qy+'). Donne l’abscisse du milieu de [AB].',(px+qx)/2,['x='+((px+qx)/2)],'L’abscisse du milieu est la moyenne des abscisses des extrémités.','Calcule ('+px+'+'+qx+')÷2.'));
+  }else if(/probabilités conditionnelles|indépendance/i.test(chapter)){
+    const total=qrand(40,100),subset=qrand(10,Math.floor(total*.5)),event=qrand(2,subset-1),p=Math.round(100*event/subset),accepted=[String(p)+' %',String(p)+'%'];
+    more.push(mathExercise('Dans un groupe de '+total+' élèves, '+subset+' prennent le bus et '+event+' d’entre eux arrivent en retard. Quelle est la probabilité qu’un élève soit en retard sachant qu’il prend le bus ? Donne un pourcentage arrondi à l’unité.',p+'%',accepted,'P(retard|bus)='+event+'/'+subset+'≈'+p+'%.','Dans une probabilité conditionnelle, divise par le nombre de personnes qui prennent le bus.'));
+    const pa=[20,25,30,40][qrand(0,3)],pb=[10,20,25,50][qrand(0,3)],joint=pa*pb/100;
+    more.push(mathExercise('Deux événements indépendants ont pour probabilités '+pa+' % et '+pb+' %. Quelle est la probabilité qu’ils se produisent tous les deux ?',joint+'%', [joint+' %'], 'Pour des événements indépendants, P(A∩B)=P(A)×P(B).','Multiplie les probabilités en écriture décimale, puis convertis en pourcentage.'));
+    const a=qrand(10,30),b=qrand(10,40),both=Math.min(a,b,qrand(2,9)),cond=Math.round(both/a*100);
+    more.push(mathExercise('Sur '+(a*10)+' commandes, '+(a*10)+' concernent la livraison rapide et '+(both*10)+' de celles-ci arrivent à l’heure. Quelle part des livraisons rapides arrive à l’heure ?',Math.round(both/a*100)+'%',[Math.round(both/a*100)+' %'],'Part cherchée = commandes rapides arrivées à l’heure ÷ commandes rapides.','Le dénominateur est le nombre de livraisons rapides.'));
+  }else if(/variables aléatoires|variable aléatoire/i.test(chapter)){
+    const fee=qrand(2,6),prize=fee*qrand(5,12),p=qrand(1,4)*10,ev=prize*p/100;
+    more.push(mathExercise('Un jeu coûte '+fee+' €. Il rapporte '+prize+' € avec une probabilité de '+p+' %, sinon 0 €. Quel est le gain moyen avant le prix du jeu ?',ev+' €',[ev+'€'], 'E(X)='+p/100+'×'+prize+'+'+(1-p/100)+'×0='+ev+'.','Multiplie chaque gain par sa probabilité puis additionne.'));
+    more.push(mathExercise('Pour ce jeu, combien vaut le gain moyen net après avoir payé '+fee+' € ?', (ev-fee)+' €',[(ev-fee)+'€'], 'Gain moyen net = espérance du gain − coût de la partie.','Soustrais le prix du jeu à l’espérance calculée.'));
+    const n=qrand(3,8),cost=qrand(2,5),average=n*(n+1)/2;
+    more.push(mathExercise('Tu notes le nombre de messages reçus pendant '+n+' jours : 1, 2, 3, …, '+n+'. Quelle est la moyenne journalière ?',((n+1)/2),[String((n+1)/2)],'La moyenne de 1 à n est (n+1)/2.','Additionne les valeurs puis divise par '+n+'.'));
+  }
+  const tagged=more.map(q=>({...q,chapter}));
+  const calcBase=base.map(q=>({...q,isCalculation:q.isCalculation||/calcule|résous|factorise|détermine|donne les racines|quelle valeur/i.test(q.q||'')}));
+  return calcBase.concat(tagged);
+}
+function makeFreshBank(id,chapter,evaluation,difficulty){
+  let pool=chapter?questionsForChapter(id,chapter):questionsForSubject(id);
+  if(!chapter&&(qbank[id]||[]).length)pool=pool.concat(qbank[id]);
+  const prior=data.scores.filter(x=>x.subject===id&&(!chapter||x.chapter===chapter)).slice(-1)[0];
+  if(prior?.answers?.length){const asked=new Set(prior.answers.map(a=>a.q));pool.sort((a,b)=>Number(asked.has(a.q))-Number(asked.has(b.q)))}
+  pool.sort(()=>Math.random()-.5);
+  const count=Math.min(questionCount(difficulty),pool.length);
+  if(!count)return[];
+  let bank=[];
+  if(id==='maths'){
+    const calculations=pool.filter(q=>q.isCalculation),others=pool.filter(q=>!q.isCalculation);
+    const target=Math.min(calculations.length,Math.ceil(count*.65));
+    bank=calculations.slice(0,target).concat(others.slice(0,count-target));
+    if(bank.length<count)bank=bank.concat(calculations.slice(target,target+(count-bank.length)));
+    bank.sort(()=>Math.random()-.5);
+  }else bank=pool.slice(0,count);
+  const textTarget=Math.max(1,Math.ceil(bank.length*.8));
+  let typed=bank.filter(q=>q.shortAnswer||!q.choices).length;
+  for(let i=0;i<bank.length&&typed<textTarget;i++){const q=bank[i];if(q.choices&&q.a){bank[i]={...q,choices:null,shortAnswer:true,q:q.q+' Écris ta réponse.'};typed++}}
+  const unit=Math.round((18/bank.length)*100)/100;
+  return bank.map((q,i)=>({...q,points:i===bank.length-1?Math.round((18-unit*(bank.length-1))*100)/100:unit}));
+}
