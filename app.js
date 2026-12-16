@@ -611,7 +611,7 @@ function questionsForChapter(id,chapter){
   const menGlasses=qrand(80,Math.min(260,men-40)),womenGlasses=qrand(80,Math.min(260,women-40));
   const glasses=menGlasses+womenGlasses,g=gcdMath(menGlasses,glasses);
   const fraction=(menGlasses/g)+'/'+(glasses/g),percent=Math.round(menGlasses/glasses*10000)/100;
-  const scenario='Exercice · Lunettes dans un village\\n\\nDans un village de 1 000 habitants, on relève le sexe déclaré et le port de lunettes. H désigne « la personne est un homme », F « la personne est une femme » et L « la personne porte des lunettes ».\\n\\nÉvénement | Porte des lunettes | N’en porte pas | Total\\nHommes H | '+menGlasses+' | '+(men-menGlasses)+' | '+men+'\\nFemmes F | '+womenGlasses+' | '+(women-womenGlasses)+' | '+women+'\\nTotal | '+glasses+' | '+(1000-glasses)+' | 1 000\\n\\nOn choisit une personne au hasard. La notation P_L(H) signifie : probabilité d’être un homme parmi les personnes qui portent des lunettes.';
+  const scenario='Exercice · Lunettes dans un village\n\nDans un village de 1 000 habitants, on relève le sexe déclaré et le port de lunettes. H désigne « la personne est un homme », F « la personne est une femme » et L « la personne porte des lunettes ».\n\nÉvénement | Porte des lunettes | N’en porte pas | Total\nHommes H | '+menGlasses+' | '+(men-menGlasses)+' | '+men+'\nFemmes F | '+womenGlasses+' | '+(women-womenGlasses)+' | '+women+'\nTotal | '+glasses+' | '+(1000-glasses)+' | 1 000\n\nOn choisit une personne au hasard. La notation P_L(H) signifie : probabilité d’être un homme parmi les personnes qui portent des lunettes.';
   base.push({q:'Calcule P_L(H). Donne une fraction simplifiée puis un pourcentage arrondi au centième.',a:fraction,accepted:[menGlasses+'/'+glasses,percent+'%',String(percent).replace('.',',')+'%',percent.toFixed(2)+' %',String(percent.toFixed(2)).replace('.',',')+' %'],ex:'Parmi les personnes portant des lunettes, il y a '+glasses+' habitants. '+menGlasses+' sont des hommes. Donc P_L(H)='+menGlasses+'/'+glasses+'='+fraction+'≈'+String(percent).replace('.',',')+'%.',hint:'Le sous-indice L indique le groupe de référence : compte uniquement les personnes qui portent des lunettes.',scenario,isCalculation:true,shortAnswer:true});
   return base;
 }
@@ -719,7 +719,7 @@ function courseVersions(s,chapter,lesson,docs){
     for(const n of extraCourseNotions(s,chapter))all.push(plainLanguageNotion(s,chapter,n[0]+': '+n[1],lesson));
     pieces.push(all.join('\n\n'),'');
     const timeline=s.id==='histoire'?historyRepères(chapter):'';
-    if(timeline)pieces.push('## Repères historiques et dates',timeline,'');
+    if(timeline)pieces.push('## Repères historiques et dates',timeline,'Source officielle : Programme national d’histoire de Première — Ministère de l’Éducation nationale. https://www.education.gouv.fr/bo/20/Hebdo48/MENE2030436N.htm','');
     if(s.id==='anglais')pieces.push('## Grammaire utile pour s’exprimer',extraCourseNotions(s,chapter).map(x=>'• '+x[0]+' : '+x[1]).join('\n'),'');
     if(s.id==='espagnol')pieces.push('## Grammaire utile pour s’exprimer',extraCourseNotions(s,chapter).map(x=>'• '+x[0]+' : '+x[1]).join('\n'),'');
     pieces.push('## Idée générale en mots simples',lesson.summary,'');
