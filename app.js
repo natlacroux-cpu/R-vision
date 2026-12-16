@@ -28,7 +28,7 @@ hggsp:[{q:'Quel principe vise à empêcher la concentration du pouvoir ?',choice
 anglais:[{q:'Choose the correct form: “She ___ to school every day.”',choices:['go','goes','going'],a:'goes',ex:'With he/she/it in the present simple, add -s to the verb.'},{q:'Translate “although” into French.',a:'bien que',ex:'“Although” introduces a concession: “bien que” or “même si”, depending on the sentence.'}],
 espagnol:[{q:'Complète : “Nosotros ___ estudiantes.”',choices:['somos','estamos','son'],a:'somos',ex:'“Ser” exprime notamment l’identité ou la caractéristique : nosotros somos.'},{q:'Traduis “sin embargo”.',a:'cependant',ex:'“Sin embargo” signifie “cependant” ou “néanmoins”.'}]
 };
-const $=s=>document.querySelector(s),storeKey='capPremiereData';let data=load(),activeTab='cours',currentQuiz=null;function load(){try{return JSON.parse(localStorage.getItem(storeKey))||{done:[],scores:[],prefs:{}}}catch{return{done:[],scores:[],prefs:{}}}}function save(){localStorage.setItem(storeKey,JSON.stringify(data))}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function subj(id){return subjects.find(s=>s.id===id)}function doneFor(id){return data.done.filter(x=>x.subject===id).length}function pct(id){const n=subj(id)?.chapters.length||1;return Math.min(100,Math.round(doneFor(id)/n*100))}function route(){const hash=location.hash||'#home',clean=hash.slice(1).split('?')[0],parts=clean.split('/');if(parts[0]==='subject'&&subj(parts[1]))renderSubject(parts[1],parts[2]?decodeURIComponent(parts[2]):'');else if(parts[0]==='progress')renderProgress();else if(parts[0]==='evaluations')renderEvaluations();else renderHome()}
+const $=s=>document.querySelector(s);let storeKey='capPremiereData';let data=load(),activeTab='cours',currentQuiz=null;function load(){try{return JSON.parse(localStorage.getItem(storeKey))||{done:[],scores:[],prefs:{}}}catch{return{done:[],scores:[],prefs:{}}}}function save(){localStorage.setItem(storeKey,JSON.stringify(data))}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function subj(id){return subjects.find(s=>s.id===id)}function doneFor(id){return data.done.filter(x=>x.subject===id).length}function pct(id){const n=subj(id)?.chapters.length||1;return Math.min(100,Math.round(doneFor(id)/n*100))}function route(){const hash=location.hash||'#home',clean=hash.slice(1).split('?')[0],parts=clean.split('/');if(parts[0]==='subject'&&subj(parts[1]))renderSubject(parts[1],parts[2]?decodeURIComponent(parts[2]):'');else if(parts[0]==='progress')renderProgress();else if(parts[0]==='evaluations')renderEvaluations();else renderHome()}
 function renderHome(){const completed=data.done.length,avg=data.scores.length?Math.round(data.scores.reduce((a,x)=>a+x.score,0)/data.scores.length):0;$('#app').innerHTML=`<section class="hero"><div><div class="eyebrow">TON ESPACE DE TRAVAIL</div><h1>Chaque révision te rapproche de ton objectif.</h1><p>Choisis une matière, revois les notions clés et entraîne-toi à ton rythme. Tes résultats restent enregistrés sur cet appareil.</p><button class="primary" onclick="document.querySelector('#subjects').scrollIntoView({behavior:'smooth'})">Choisir une matière ↓</button></div><div class="stats"><div class="stat"><strong>${completed}</strong><span>chapitres travaillés</span></div><div class="stat"><strong>${avg}%</strong><span>moyenne des séries</span></div></div></section><div class="sectionhead" id="subjects"><div><h2>Toutes les matières</h2><p>Première générale · choisis ton espace de travail</p></div><input id="search" class="search" placeholder="⌕  Rechercher une matière…" aria-label="Rechercher une matière"></div><div class="grid" id="subjectGrid">${subjects.map(card).join('')}</div><p class="muted">Les intitulés suivent les repères des programmes nationaux ; l’organisation exacte en chapitres peut varier selon le professeur et le manuel.</p>`;$('#search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();$('#subjectGrid').innerHTML=subjects.filter(s=>(s.name+s.desc).toLowerCase().includes(q)).map(card).join('')})}
 function card(s){return `<button class="subject" onclick="location.hash='subject/${s.id}'"><span class="subtop"><span class="emoji">${s.icon}</span><span class="pill">${esc(s.kind)}</span></span><h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p><span class="progressbar"><i style="width:${pct(s.id)}%"></i></span></button>`}
 function renderSubject(id,chapter=''){const s=subj(id);if(chapter){renderLesson(s,chapter);return}const tab=new URLSearchParams(location.hash.split('?')[1]||'').get('tab')||activeTab;activeTab=tab;$('#app').innerHTML=`<div class="crumb"><a href="#home">Accueil</a>　›　${esc(s.name)}</div><section class="pagehead"><div><span class="eyebrow">${esc(s.kind)}</span><h1>${s.icon} ${esc(s.name)}</h1><p>${esc(s.desc)} · ${doneFor(id)} chapitre(s) travaillé(s)</p></div><span class="pill">${pct(id)}% parcouru</span></section><div class="tabs"><button class="tab ${tab==='cours'?'active':''}" onclick="setTab('${id}','cours')">📖 Cours</button><button class="tab ${tab==='exercices'?'active':''}" onclick="setTab('${id}','exercices')">✍️ Exercices</button><button class="tab ${tab==='evaluations'?'active':''}" onclick="setTab('${id}','evaluations')">📝 Évaluation</button></div><div id="tabcontent">${tab==='cours'?chapterList(s,id):quizStart(s,id,tab==='evaluations')}</div>`}
@@ -421,8 +421,65 @@ function personalExample(subjectId,chapter){
   return'<article id="personalExample" class="lesson" style="margin-top:14px"><h2>Un exemple lié à tes goûts</h2><p><strong>'+esc(n)+' · '+esc(activity)+'</strong></p><p>'+esc(line)+'</p><p class="muted">Essaie de nommer la notion précise du cours qui permet de faire le lien.</p></article>';
 }
 const profileObserver=new MutationObserver(()=>{
-  if($('#subjects')&&!$('#profilePanel')){window.profileEditing=!(data.profile?.nickname);renderProfilePanel()}
+  if($('#subjects')&&!$('#profilePanel')){window.profileEditing=!(data.profile?.nickname);renderProfilePanel()}if($('#subjects')&&!$('#accountPanel'))renderAccountPanel()
   const first=$('#app .pagehead~.lesson'),mind=$('#mindmapPanel'),id=location.hash.match(/^#subject\/([^/?]+)/)?.[1],raw=location.hash.match(/^#subject\/[^/]+\/(.+)$/)?.[1];
   if(first&&mind&&!$('#personalExample')&&id&&raw){let chapter;try{chapter=decodeURIComponent(raw)}catch{chapter=raw}const html=personalExample(id,chapter);if(html)first.after(document.createRange().createContextualFragment(html))}
 });
 profileObserver.observe($('#app'),{childList:true,subtree:true});
+
+
+/* Connexion Google via Appwrite : la configuration publique du projet est ajoutée séparément. */
+let googleAccount=null,googleClient=null,googleUser=null;
+function googleConfig(){return window.CAP_APPWRITE_CONFIG||{}}
+function renderAccountPanel(){
+  const anchor=$('#profilePanel')||$('#subjects');if(!anchor)return;
+  let panel=$('#accountPanel');if(!panel){panel=document.createElement('section');panel.id='accountPanel';panel.className='evalcard';anchor.before(panel)}
+  if(googleUser){
+    panel.innerHTML='<span class="eyebrow">COMPTE GOOGLE</span><h2>Connecté</h2><p>'+esc(googleUser.email||googleUser.name||'Compte Google')+'</p><p class="muted">Ton surnom et tes préférences de révision sont associés à ce compte sur cet appareil.</p><button class="secondary" onclick="signOutGoogle()">Se déconnecter</button>';
+  }else if(!googleConfig().projectId){
+    panel.innerHTML='<span class="eyebrow">COMPTE GOOGLE</span><h2>Connexion avec Google</h2><p>Le bouton est prêt. Il reste à relier le site à un projet Appwrite et à activer Google dans ses réglages.</p><button class="primary" disabled>Continuer avec Google</button><p class="muted">Aucun mot de passe Google n’est demandé au site.</p>';
+  }else{
+    panel.innerHTML='<span class="eyebrow">COMPTE GOOGLE</span><h2>Enregistrer ton espace</h2><p>Connecte-toi avec ton compte Google pour retrouver ton profil sur cet appareil.</p><button class="primary" onclick="signInGoogle()">Continuer avec Google</button>';
+  }
+}
+function signInGoogle(){
+  if(!googleAccount){alert('La connexion Google n’est pas encore configurée.');return}
+  const home=location.origin+location.pathname;
+  googleAccount.createOAuth2Session({provider:Appwrite.OAuthProvider.Google,success:home+'#home',failure:home+'#home'});
+}
+async function initializeGoogleAccount(){
+  const cfg=googleConfig();
+  if(!window.Appwrite||!cfg.endpoint||!cfg.projectId){renderAccountPanel();return}
+  try{
+    googleClient=new Appwrite.Client().setEndpoint(cfg.endpoint).setProject(cfg.projectId);
+    googleAccount=new Appwrite.Account(googleClient);
+    googleUser=await googleAccount.get();
+    storeKey='capPremiereData:'+googleUser.$id;data=load();
+    const prefs=await googleAccount.getPrefs().catch(()=>({}));
+    if(prefs.capPremiereProfile)data.profile=prefs.capPremiereProfile;
+    else if(data.profile?.nickname)await googleAccount.updatePrefs({capPremiereProfile:data.profile}).catch(()=>{});
+    save();route();
+  }catch{
+    googleUser=null;storeKey='capPremiereData';data=load();
+  }
+  renderAccountPanel();
+  if($('#subjects')&&!$('#profilePanel')){window.profileEditing=!(data.profile?.nickname);renderProfilePanel()}
+}
+async function signOutGoogle(){
+  try{if(googleAccount)await googleAccount.deleteSession({sessionId:'current'})}catch{}
+  googleUser=null;storeKey='capPremiereData';data=load();route();renderAccountPanel();
+  if($('#subjects')&&!$('#profilePanel')){window.profileEditing=!(data.profile?.nickname);renderProfilePanel()}
+}
+function saveProfile(event){
+  event.preventDefault();
+  const nickname=$('#profileNickname')?.value.trim();if(!nickname)return;
+  const selected=[...document.querySelectorAll('.favoriteActivity:checked')].map(e=>e.value);
+  const extra=($('#profileOther')?.value||'').split(/[,\n;]+/).map(x=>x.trim()).filter(Boolean);
+  data.profile={nickname,activities:[...new Set([...selected,...extra])]};
+  save();
+  if(googleUser&&googleAccount)googleAccount.updatePrefs({capPremiereProfile:data.profile}).catch(()=>{});
+  window.profileEditing=false;renderProfilePanel();renderAccountPanel();
+}
+renderProfilePanel();
+renderAccountPanel();
+initializeGoogleAccount();
