@@ -48,4 +48,67 @@ const originalRoute=window.route;if(typeof originalRoute==='function'){window.ro
 window.addEventListener('hashchange',()=>{if(route())return;setTimeout(injectLaunch,0)});
 const oldRenderSubject=window.renderSubject;if(typeof oldRenderSubject==='function'){window.renderSubject=function(...args){const result=oldRenderSubject.apply(this,args);setTimeout(injectLaunch,0);return result}}
 setTimeout(()=>{if(route())return;injectLaunch()},0);
+
+/* Extension pédagogique : objectifs par niveau, révisions espacées et prononciation active. */
+const levelModules={
+ A1:{title:'Premiers échanges',grammar:'Construis une phrase simple : sujet + verbe + complément. Apprends à saluer, te présenter, demander de répéter et épeler un nom.',task:'Présente-toi en trois phrases et demande poliment où se trouve un lieu utile.',check:'Une phrase affirmative simple, une question courte et une formule de politesse.'},
+ A2:{title:'Gérer les besoins immédiats',grammar:'Ajoute les indications de temps et de lieu. En anglais, travaille le past simple et les formes de futur courant. En espagnol, entraîne-toi au pretérito perfecto et aux périphrases de futur.',task:'Explique ce que tu cherches, précise depuis quand et pose deux questions pratiques.',check:'Deux idées reliées, un repère temporel et une demande précise.'},
+ B1:{title:'Raconter et résoudre un problème',grammar:'Raconte une expérience, explique une difficulté et propose une solution. Travaille les connecteurs because/although/however ou porque/aunque/sin embargo.',task:'Explique un imprévu, ce que tu as déjà essayé et ce que tu proposes de faire.',check:'Contexte, problème, conséquence et proposition.'},
+ B2:{title:'Nuancer et négocier',grammar:'Utilise les modaux, les hypothèses, les formulations indirectes et les concessions. Évite les traductions mot à mot.',task:'Exprime un désaccord avec tact, justifie ton point de vue et propose un compromis.',check:'Opinion nuancée, justification et reformulation courtoise.'},
+ C1:{title:'Parler avec précision et naturel',grammar:'Travaille les collocations, les verbes à particule fréquents en anglais ou les tournures idiomatiques espagnoles. Adapte le registre à la relation.',task:'Réponds à une demande inattendue en reformulant, en clarifiant et en anticipant une objection.',check:'Précision lexicale, cohésion, registre cohérent et spontanéité.'},
+ C2:{title:'Maîtriser les nuances',grammar:'Observe l’implicite, l’ironie, les sous-entendus et les variations régionales. Distingue une formulation correcte d’une formulation réellement idiomatique.',task:'Raconte une situation ambiguë, interprète le sous-entendu et réponds avec humour ou diplomatie selon le contexte.',check:'Nuance, précision, adaptation au contexte et aisance.'}
+};
+const levelPhraseBank={
+ en:{
+ A1:['I’m here on holiday.','Could you say that again, please?','I don’t understand this word.'],
+ A2:['I’m looking for somewhere nearby.','I usually take the bus, but today I’m walking.','Could you tell me what time it closes?'],
+ B1:['I’ve been trying to contact them since this morning.','The problem started yesterday, so I’d like to sort it out.','If it’s possible, I’d rather book it for tomorrow.'],
+ B2:['Would it be possible to look at another option?','I see where you’re coming from, although I have a slightly different view.','Had I known earlier, I would have made different arrangements.'],
+ C1:['What I find particularly helpful is the way they handle unexpected situations.','I was under the impression that the arrangement had already been confirmed.','That said, I wouldn’t want to jump to conclusions.'],
+ C2:['I take your point, but I think we may be talking at cross purposes.','It’s not so much the cost as the lack of flexibility that concerns me.','I wouldn’t go as far as to say it was a complete failure.']},
+ es:{
+ A1:['Estoy aquí de vacaciones.','¿Puede repetirlo, por favor?','No entiendo esta palabra.'],
+ A2:['Busco algún sitio que esté cerca.','Normalmente voy en autobús, pero hoy voy andando.','¿Podría decirme a qué hora cierra?'],
+ B1:['Llevo toda la mañana intentando contactar con ellos.','El problema empezó ayer, así que quiero solucionarlo.','Si es posible, preferiría reservarlo para mañana.'],
+ B2:['¿Sería posible valorar otra opción?','Entiendo tu punto de vista, aunque tengo una opinión algo diferente.','Si lo hubiera sabido antes, habría organizado otra cosa.'],
+ C1:['Lo que me resulta especialmente útil es cómo gestionan los imprevistos.','Tenía entendido que el acuerdo ya estaba confirmado.','Dicho esto, no quisiera sacar conclusiones precipitadas.'],
+ C2:['Entiendo lo que planteas, pero quizá estamos hablando de cosas distintas.','No es tanto el coste como la falta de flexibilidad lo que me preocupa.','Tampoco diría que haya sido un fracaso absoluto.']}
+};
+const levelTask=levelModules;
+const baseLesson=lesson;
+lesson=function(lang,id){
+ baseLesson(lang,id);
+ const p=get(lang),t=themes.find(x=>x.id===id),level=p.free||!p.level?'A2':p.level,mod=levelModules[level],phrases=levelPhraseBank[lang][level];
+ const article=$('#app').querySelector('article.lesson');
+ if(!article)return;
+ const section=document.createElement('section');section.className='level-workshop';
+ section.innerHTML='<h2>Atelier ciblé · '+level+' : '+mod.title+'</h2><p><strong>Point de langue :</strong> '+mod.grammar+'</p><p><strong>Mission :</strong> '+mod.task+'</p><p><strong>Pour réussir :</strong> '+mod.check+'</p><h3>Expressions de ton niveau</h3><div class="chapterlist">'+phrases.map((x,i)=>'<div class="chapter"><div><strong>'+esc(x)+'</strong></div><button class="secondary" data-level-speak="'+i+'">🔊 Écouter</button></div>').join('')+'</div>';
+ article.append(section);
+ section.querySelectorAll('[data-level-speak]').forEach(b=>b.onclick=()=>speak(phrases[+b.dataset.levelSpeak],lang,p.variant|| (lang==='en'?'uk':'es')));
+ const practice=document.createElement('section');practice.className='lesson pronunciation-practice';practice.innerHTML='<h2>7. Prononciation active</h2><p>Écoute une expression, répète-la à voix haute, puis utilise la reconnaissance vocale si ton navigateur la prend en charge. La comparaison automatique est indicative et ne remplace pas un professeur.</p><label class="field">Expression à prononcer<select id="pron-target">'+phrases.map((x,i)=>'<option value="'+i+'">'+esc(x)+'</option>').join('')+'</select></label><div class="actions"><button class="secondary" id="pron-listen">🔊 Écouter</button><button class="primary" id="pron-record">🎙️ M’évaluer à l’oral</button></div><p id="pron-result" class="muted" aria-live="polite"></p>';
+ const quiz=$('#ll-quiz');if(quiz)quiz.after(practice);
+ const target=()=>phrases[Number($('#pron-target').value)||0];
+ $('#pron-listen').onclick=()=>speak(target(),lang,p.variant|| (lang==='en'?'uk':'es'));
+ $('#pron-record').onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('#pron-result').textContent='La reconnaissance vocale n’est pas disponible ici. Écoute le modèle, répète-le et compare-toi. Essaie Chrome ou Edge avec un microphone autorisé.';return}
+ const rec=new SR();rec.lang=lang==='en'?((p.variant||'uk')==='us'?'en-US':'en-GB'):((p.variant||'es')==='latam'?'es-MX':'es-ES');rec.interimResults=false;rec.maxAlternatives=3;
+ $('#pron-result').textContent='Je t’écoute… Autorise le microphone si le navigateur le demande.';
+ rec.onresult=e=>{const heard=e.results[0][0].transcript;const norm=s=>s.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();const a=norm(target()),b=norm(heard);const hit=a===b||a.includes(b)||b.includes(a);$('#pron-result').textContent='Reconnaissance : « '+heard+' ». '+(hit?'Très bien : la phrase reconnue est proche du modèle.':'Compare les mots reconnus au modèle, réécoute et recommence. La reconnaissance peut se tromper, notamment avec les accents.')};
+ rec.onerror=e=>{$('#pron-result').textContent='Impossible de lancer la reconnaissance ('+e.error+'). Vérifie le microphone et les autorisations du navigateur.'};
+ rec.onend=()=>{};rec.start();
+ };
+};
+const oldQuiz=quiz;
+quiz=function(lang,t,level,variant){
+ oldQuiz(lang,t,level,variant);
+ const box=$('#ll-question');if(!box)return;
+ const extra=levelPhraseBank[lang][level].map((phrase,i)=>({q:lang==='en'?'Choose the most natural continuation for this situation: “'+phrase+'”':'Elige una continuación natural para esta situación: «'+phrase+'»',a:null,kind:'production',hint:'Écris une réponse personnelle de deux phrases, adaptée au contexte.'}));
+ const challenge=extra[Math.floor(Math.random()*extra.length)];
+ const block=document.createElement('div');block.className='chapter extra-challenge';
+ block.innerHTML='<h3>Défi de conversation · '+level+'</h3><p>'+challenge.q+'</p><textarea id="extra-response" class="answer" rows="3" placeholder="Ta réponse en '+(lang==='en'?'anglais':'espagnol')+'…"></textarea><p class="muted">'+challenge.hint+'</p><button class="secondary" id="extra-check">Afficher ma grille d’autoévaluation</button><div id="extra-rubric" hidden></div>';
+ box.append(block);
+ $('#extra-check').onclick=()=>{const v=$('#extra-response').value.trim();if(v.length<12){$('#extra-rubric').textContent='Essaie d’écrire au moins une phrase complète avec un verbe conjugué.';$('#extra-rubric').hidden=false;return}const rubric=lang==='en'?['Ai-je répondu précisément à la situation ?','Ai-je utilisé un temps cohérent ?','Ai-je ajouté un détail ou une justification ?','Mon registre est-il adapté ?']:['¿He respondido a la situación concreta?','¿He utilizado un tiempo verbal adecuado?','¿He añadido un detalle o una justificación?','¿El registro es apropiado?'];$('#extra-rubric').innerHTML='<p><strong>Vérifie ta réponse :</strong></p><ul>'+rubric.map(x=>'<li>□ '+x+'</li>').join('')+'</ul><p>Réponse enregistrée uniquement dans cette séance : '+esc(v)+'</p>';$('#extra-rubric').hidden=false};
+};
+
 })();
