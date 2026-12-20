@@ -44,9 +44,70 @@ es:[
 let lastStage=null;
 function savedCharacter(){const d=read(),l=lang(),p=d.languageAdventure?.[l];return p?.character||{}}
 function saveCharacter(patch){const d=read(),l=lang();d.languageAdventure=d.languageAdventure||{};const p=d.languageAdventure[l]||{done:[],xp:0};p.character={...(p.character||{}),...patch};d.languageAdventure[l]=p;localStorage.setItem('capPremiereData',JSON.stringify(d))}
+
+/* Avatar 3D WebGL : modèle procédural, personnalisable et manipulable à la souris ou au doigt. */
+let threeLoader=null;
+function loadThree(){if(window.THREE)return Promise.resolve(window.THREE);if(!threeLoader){threeLoader=new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';script.async=true;script.onload=()=>window.THREE?resolve(window.THREE):reject(new Error('Three.js indisponible'));script.onerror=()=>reject(new Error('Chargement 3D impossible'));document.head.appendChild(script)})}return threeLoader}
+function setup3DAvatar(host,character){
+ if(!host)return;
+ host.innerHTML='<div class="avatar-3d-wrap"><canvas class="avatar-3d-canvas" aria-label="Personnage en trois dimensions, fais glisser pour le faire tourner"></canvas><span class="avatar-3d-hint">↔ Fais glisser pour tourner le personnage</span></div>';
+ loadThree().then(T=>{
+  if(!host.isConnected)return;
+  const canvas=host.querySelector('canvas');if(!canvas)return;
+  const scene=new T.Scene();scene.background=new T.Color('#eeeae1');
+  const camera=new T.PerspectiveCamera(32,1,.1,100);camera.position.set(0,1.35,6.6);camera.lookAt(0,1.35,0);
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.outputColorSpace=T.SRGBColorSpace;
+  scene.add(new T.HemisphereLight(0xffffff,0x9a8b7b,2.1));
+  const key=new T.DirectionalLight(0xffffff,2.5);key.position.set(-3,5,5);scene.add(key);
+  const fill=new T.DirectionalLight(0xdce9ff,1.1);fill.position.set(4,2,-3);scene.add(fill);
+  const group=new T.Group();scene.add(group);let model=new T.Group();group.add(model);
+  const mat=color=>new T.MeshStandardMaterial({color,roughness:.72});
+  const sphere=(x,y,z,sx,sy,sz,m)=>{const o=new T.Mesh(new T.SphereGeometry(1,32,24),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);model.add(o);return o};
+  const cylinder=(x,y,z,rt,rb,height,m)=>{const o=new T.Mesh(new T.CylinderGeometry(rt,rb,height,32),m);o.position.set(x,y,z);model.add(o);return o};
+  function build(c){
+   while(model.children.length){const o=model.children.pop();o.geometry?.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose()}
+   const skin=mat(palettes.peau[Number(c.peau)||0]),hair=mat(palettes.cheveux[Number(c.cheveux)||0]),eyes=mat(palettes.yeux[Number(c.yeux)||0]),white=mat('#fffaf0'),dark=mat('#302b2a'),shirt=mat(outfits[c.haut]||outfits.Sweat),pants=mat(c.bas==='Jupe'?'#6c596d':c.bas==='Short'?'#526f83':'#35475d'),shoe=mat(shoes[c.chaussures]||shoes.Baskets);
+   // jambes, chaussures et buste
+   cylinder(-.22,.72,0,.115,.14,.95,pants);cylinder(.22,.72,0,.115,.14,.95,pants);
+   sphere(-.23,.16,.12,.22,.12,.38,shoe);sphere(.23,.16,.12,.22,.12,.38,shoe);
+   if(c.bas==='Jupe')cylinder(0,1.02,0,.39,.27,.52,pants);
+   cylinder(0,1.48,0,.53,.39,.9,shirt);
+   // cou et tête
+   cylinder(0,2.02,0,.14,.14,.28,skin);
+   const face=sphere(0,2.55,0,c.visage==='Rond'?.48:c.visage==='Anguleux'?.43:.45,.57,.4,skin);
+   // oreilles
+   sphere(-.46,2.52,0,.1,.16,.11,skin);sphere(.46,2.52,0,.1,.16,.11,skin);
+   // cheveux arrière et dessus
+   sphere(0,2.78,-.13,.49,.48,.42,hair);
+   sphere(0,3.01,.02,.47,.23,.42,hair);
+   if(c.coiffure==='Longs'||c.coiffure==='Bouclés'||c.coiffure==='Mi-longs'){sphere(-.43,2.36,-.08,.12,.56,.15,hair);sphere(.43,2.36,-.08,.12,.56,.15,hair)}
+   if(c.coiffure==='Courts'){sphere(0,2.86,.02,.46,.18,.4,hair)}
+   if(c.coiffure==='Frange')sphere(0,2.82,.31,.38,.16,.12,hair);
+   // yeux, sourcils, nez et bouche sur l'avant (axe Z)
+   for(const x of [-.18,.18]){sphere(x,2.59,.374,.105,.075,.035,white);sphere(x,2.59,.409,.045,.052,.025,eyes);sphere(x,2.59,.43,.021,.027,.012,dark)}
+   const browMat=mat('#49352e');for(const x of [-.18,.18]){const b=sphere(x,2.73,.38,.13,c.sourcils==='Épais'?.045:.022,.035,browMat);b.rotation.z=x<0?-.12:.12}
+   sphere(0,2.45,.42,.065,.11,.08,skin);
+   const mouthMat=mat('#914f50');const mouth=new T.Mesh(new T.TorusGeometry(.09,.014,8,24,Math.PI),mouthMat);mouth.position.set(0,2.34,.392);mouth.rotation.z=Math.PI;model.add(mouth);
+   // bras
+   for(const side of [-1,1]){const arm=cylinder(side*.62,1.48,0,.105,.12,.76,shirt);arm.rotation.z=side*-.12;sphere(side*.68,1.05,.02,.12,.14,.12,skin)}
+   // accessoires distinctifs
+   if(c.accessoire==='Lunettes'){const glass=mat('#35475d');for(const x of [-.18,.18]){const ring=new T.Mesh(new T.TorusGeometry(.13,.018,8,32),glass);ring.position.set(x,2.59,.43);model.add(ring)}const bridge=new T.Mesh(new T.BoxGeometry(.09,.018,.02),glass);bridge.position.set(0,2.59,.44);model.add(bridge)}
+   if(c.accessoire==='Casquette'||c.accessoire==='Bonnet'){sphere(0,3.06,.02,.5,.13,.43,mat(c.accessoire==='Casquette'?'#b65c4a':'#7b668e'));if(c.accessoire==='Casquette')sphere(0,2.99,.38,.34,.035,.2,mat('#b65c4a'))}
+   if(c.accessoire==='Collier'){const ring=new T.Mesh(new T.TorusGeometry(.2,.018,8,48),mat('#c9a65e'));ring.position.set(0,1.91,.28);ring.rotation.x=Math.PI/2;model.add(ring)}
+   if(c.accessoire==='Boucles d’oreilles'){for(const x of [-.48,.48])sphere(x,2.39,.02,.045,.07,.035,mat('#c9a65e'))}
+   // lumière et pose légèrement vivante
+  }
+  build(character||{});
+  let width=0,height=0;function resize(){const rect=canvas.getBoundingClientRect();width=Math.max(1,rect.width);height=Math.max(1,rect.height);renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix()}const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
+  let dragging=false,lastX=0;canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!dragging)return;group.rotation.y+=(e.clientX-lastX)*.012;lastX=e.clientX});canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
+  let frame;const animate=()=>{if(!canvas.isConnected){cancelAnimationFrame(frame);ro.disconnect();renderer.dispose();return}if(!dragging)group.rotation.y+=.0025;renderer.render(scene,camera);frame=requestAnimationFrame(animate)};animate();
+  host._update3d=c=>build(c);
+ }).catch(()=>{host.innerHTML=avatar(character||{},true)+'<p class="avatar-3d-fallback">L’aperçu 3D n’a pas pu se charger. Vérifie ta connexion puis actualise la page.</p>'});
+}
+
 function customizer(){const host=$('#char-editor');if(!host||host.dataset.humanized)return;host.dataset.humanized='1';const c={...defaults,...savedCharacter()};host.innerHTML+='<div class="avatar-workshop"><div class="avatar-preview" id="avatar-preview">'+avatar(c,true)+'<p class="avatar-name">'+esc(c.name||'Ton personnage')+'</p></div><div class="avatar-controls"><div class="avatar-heading"><span class="eyebrow">ATELIER DE PERSONNAGE</span><h3>À quoi ressemble ton personnage ?</h3><p>Change les détails comme tu veux. Tu peux revenir ici à tout moment.</p></div>'+fields.map(([key,label,opts])=>'<label class="avatar-field">'+label+'<select data-avatar="'+key+'">'+opts.map(([val,name])=>'<option value="'+esc(val)+'" '+(String(c[key])===String(val)?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>').join('')+'<p class="muted avatar-saved" id="avatar-saved">Les changements sont enregistrés sur cet appareil.</p></div></div>';
-host.querySelectorAll('[data-avatar]').forEach(el=>el.addEventListener('change',()=>{const patch={};host.querySelectorAll('[data-avatar]').forEach(x=>patch[x.dataset.avatar]=x.value);saveCharacter(patch);$('#avatar-preview').innerHTML=avatar({...savedCharacter(),...patch},true)+'<p class="avatar-name">'+esc(savedCharacter().name||'Ton personnage')+'</p>';$('#avatar-saved').textContent='Apparence enregistrée ✓'}));
-const save=$('#char-save');if(save&&!save.dataset.avatarHook){save.dataset.avatarHook='1';save.addEventListener('click',()=>setTimeout(()=>{const patch={};host.querySelectorAll('[data-avatar]').forEach(x=>patch[x.dataset.avatar]=x.value);saveCharacter(patch);},0))}
+setup3DAvatar($('#avatar-preview'),c);host.querySelectorAll('[data-avatar]').forEach(el=>el.addEventListener('change',()=>{const patch={};host.querySelectorAll('[data-avatar]').forEach(x=>patch[x.dataset.avatar]=x.value);saveCharacter(patch);const current={...savedCharacter(),...patch};if($('#avatar-preview')._update3d)$('#avatar-preview')._update3d(current);else setup3DAvatar($('#avatar-preview'),current);$('#avatar-saved').textContent='Apparence enregistrée ✓'}));
+const save=$('#char-save');if(save&&!save.dataset.avatarHook){save.dataset.avatarHook='1';save.addEventListener('click',()=>setTimeout(()=>{const patch={};host.querySelectorAll('[data-avatar]').forEach(x=>patch[x.dataset.avatar]=x.value);saveCharacter(patch);if($('#avatar-preview')._update3d)$('#avatar-preview')._update3d({...savedCharacter(),...patch});else setup3DAvatar($('#avatar-preview'),{...savedCharacter(),...patch});},0))}
 }
 function practice(){const stage=$('#story-stage');if(!stage||stage.querySelector('#extra-practice'))return;const d=read(),l=lang(),p=d.languageAdventure?.[l]||{},idx=(p.done||[]).length%6,key=l+':'+idx;const progress=p.questionProgress||{};const completed=progress[key]||[];const pool=questionBank[l];const order=pool.map((_,i)=>i).sort(()=>Math.random()-.5);const batch=order.slice(0,8);const box=document.createElement('section');box.className='extra-practice';box.id='extra-practice';box.innerHTML='<div class="extra-head"><span class="eyebrow">POUR ALLER PLUS LOIN</span><h3>Le petit entraînement du chapitre</h3><p>Huit nouvelles questions à chaque visite, pour pratiquer davantage que dans le dialogue.</p><div class="practice-progress"><span>'+completed.length+' / 8 réussies</span><div class="progressbar"><i style="width:'+Math.min(100,completed.length/8*100)+'%"></i></div></div></div><div class="practice-questions">'+batch.map((n,j)=>{const q=pool[n],done=completed.includes(n);return '<article class="practice-q" data-q="'+n+'"><div class="practice-qtop"><b>Question '+(j+1)+'</b><span>'+(done?'✓ Réussie':'')+'</span></div><p>'+esc(q[0])+'</p><div class="practice-options">'+q[1].map((o,i)=>'<button class="practice-option" data-answer="'+i+'" '+(done?'disabled':'')+'>'+esc(o)+'</button>').join('')+'</div><p class="practice-feedback">'+(done?'Bien joué, cette question est validée.':'')+'</p></article>'}).join('')+'</div>';
 stage.appendChild(box);box.addEventListener('click',e=>{const btn=e.target.closest('[data-answer]');if(!btn)return;const card=btn.closest('[data-q]'),n=+card.dataset.q,q=pool[n],chosen=+btn.dataset.answer,feedback=card.querySelector('.practice-feedback');if(chosen===q[2]){const data=read(),ad=data.languageAdventure?.[l]||{};ad.questionProgress=ad.questionProgress||{};ad.questionProgress[key]=ad.questionProgress[key]||[];if(!ad.questionProgress[key].includes(n)){ad.questionProgress[key].push(n);ad.xp=(ad.xp||0)+5}data.languageAdventure[l]=ad;localStorage.setItem('capPremiereData',JSON.stringify(data));card.querySelectorAll('button').forEach(b=>b.disabled=true);card.querySelector('.practice-qtop span').textContent='✓ Réussie';feedback.textContent='Exact ! '+q[3]+' +5 XP';const count=box.querySelectorAll('.practice-qtop span');box.querySelector('.practice-progress span').textContent=[...count].filter(x=>x.textContent.includes('Réussie')).length+' / 8 réussies';box.querySelector('.progressbar i').style.width=([...count].filter(x=>x.textContent.includes('Réussie')).length/8*100)+'%'}else{btn.classList.add('wrong');feedback.textContent='Pas tout à fait. Réessaie : '+q[3]}})}
