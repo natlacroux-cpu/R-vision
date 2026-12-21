@@ -46,9 +46,9 @@ function makeQuiz(doc){
  // Problèmes de calcul : uniquement si le PDF contient une formule explicite à deux variables.
  const formulas=[];
  for(const p of doc.pages){const re=/\b([A-Za-z])\s*=\s*([A-Za-z])\s*([×*\/＋+−-])\s*([A-Za-z])\b/g;let m;while((m=re.exec(p.text))!==null){if(new Set([m[1].toLowerCase(),m[2].toLowerCase(),m[4].toLowerCase()]).size===3)formulas.push({result:m[1],left:m[2],op:m[3],right:m[4],page:p.page,source:m[0]})}}
- for(const f of formulas.slice(0,2)){let x=2+Math.floor(Math.random()*8),y=2+Math.floor(Math.random()*8),value,op=f.op;if(op==='/' ){value=x*y;}else if(op==='×'||op==='*')value=x*y;else if(op==='+ '||op==='＋'||op==='+')value=x+y;else value=x-y;
+ for(const f of formulas.slice(0,2)){let y=2+Math.floor(Math.random()*8),x=2+Math.floor(Math.random()*8),value,op=f.op;if(op==='/'){x=x*y;value=x/y;}else if(op==='×'||op==='*')value=x*y;else if(op==='＋'||op==='+')value=x+y;else value=x-y;
   const symbol=op==='*'?'×':op==='＋'?'+':op;
-  const result=op==='/'?value/y:op==='×'||op==='*'?x*y:op==='+'||op==='＋'?x+y:x-y;
+  const result=op==='/'?x/y:op==='×'||op==='*'?x*y:op==='+'||op==='＋'?x+y:x-y;
   qs.push({type:'calc',prompt:'Problème d’application — utilise la formule du cours',body:'Le cours présente la relation '+f.source+'. On prend '+f.left+' = '+x+' et '+f.right+' = '+y+'. Calcule '+f.result+' en détaillant les étapes et en indiquant l’unité si elle est donnée dans ton cours.',answer:String(result),explanation:'On reprend la relation '+f.result+' = '+f.left+' '+symbol+' '+f.right+'. On remplace par les valeurs : '+f.result+' = '+x+' '+symbol+' '+y+' = '+result+'.',page:f.page,source:f.source});
  }
  return qs.length?qs.sort(()=>Math.random()-.5):null;
