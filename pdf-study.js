@@ -36,8 +36,8 @@ function makeQuiz(doc){
  for(const item of pool){if(qs.filter(q=>q.type==='qcm').length>=3)break;if(item.text.length<85||used.has(item.i))continue;used.add(item.i);
   const distractors=pool.filter(x=>x.i!==item.i&&!used.has(x.i)&&x.text.length>65).slice(0,3);
   if(distractors.length<3)continue;
-  const options=[item,...distractors].map(x=>x.text.length>210?x.text.slice(0,207)+'…':x.text).sort(()=>Math.random()-.5);
-  qs.push({type:'qcm',prompt:'Selon ton cours, quelle affirmation restitue correctement une idée étudiée ?',body:'Choisis la proposition exacte parmi les extraits suivants.',answer:item.text,options,source:item.text,page:item.page,allSources:distractors.map(x=>({text:x.text,page:x.page}))});
+  const correctText=item.text.length>210?item.text.slice(0,207)+'…':item.text;const options=[correctText,...distractors.map(x=>x.text.length>210?x.text.slice(0,207)+'…':x.text)].sort(()=>Math.random()-.5);
+  qs.push({type:'qcm',prompt:'Selon ton cours, quelle affirmation restitue correctement une idée étudiée ?',body:'Choisis la proposition exacte parmi les extraits suivants.',answer:correctText,options,source:item.text,page:item.page,allSources:distractors.map(x=>({text:x.text,page:x.page}))});
  }
  // Questions ouvertes : l'élève rédige puis compare sa réponse à une correction issue du passage.
  for(const item of pool){if(qs.filter(q=>q.type==='open').length>=3)break;if(item.text.length<95||used.has(item.i))continue;used.add(item.i);
