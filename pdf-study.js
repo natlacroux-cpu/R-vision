@@ -31,10 +31,10 @@ function sentences(doc){return doc.pages.flatMap(p=>p.text.split(/(?<=[.!?])\s+/
 function keywords(s){return (s.toLowerCase().match(/[\p{L}][\p{L}'’-]{4,}/gu)||[]).filter(w=>!['alors','ainsi','entre','cette','celui','celles','comme','dans','depuis','leurs','notre','votre','elles','cependant','notamment','plusieurs','chaque','selon','peuvent','doivent','être','avoir','faire','which','there','their','these','those','about','because','would','could','should'].includes(w))}
 function classifySentence(text){
  const t=text.toLowerCase();
- if(/\\b(est défini comme|se définit comme|désigne|signifie|correspond à|est un[e]?|est l[e']|consiste à)\\b/.test(t))return 'definition';
- if(/\\b(parce que|car|en raison de|du fait de|provoque|entraîne|conduit à|permet de|favorise|cause)\\b/.test(t))return 'cause';
- if(/\\b(d'abord|ensuite|enfin|puis|premièrement|deuxièmement|étape)\\b/.test(t))return 'process';
- if(/\\b(comme|contrairement à|alors que|tandis que|plus que|moins que)\\b/.test(t))return 'comparison';
+ if(/\b(est défini comme|se définit comme|désigne|signifie|correspond à|est un[e]?|est l[e']|consiste à)\b/.test(t))return 'definition';
+ if(/\b(parce que|car|en raison de|du fait de|provoque|entraîne|conduit à|permet de|favorise|cause)\b/.test(t))return 'cause';
+ if(/\b(d'abord|ensuite|enfin|puis|premièrement|deuxièmement|étape)\b/.test(t))return 'process';
+ if(/\b(comme|contrairement à|alors que|tandis que|plus que|moins que)\b/.test(t))return 'comparison';
  return 'idea';
 }
 function explainSentence(text){
@@ -73,7 +73,7 @@ function makeQuiz(doc){
  }
  // Calculs seulement quand une relation littérale simple est effectivement présente.
  const formulas=[];
- for(const p of doc.pages){const re=/\\b([A-Za-z])\\s*=\\s*([A-Za-z])\\s*([×*\\/+＋-])\\s*([A-Za-z])\\b/g;let m;while((m=re.exec(p.text))!==null){if(new Set([m[1].toLowerCase(),m[2].toLowerCase(),m[4].toLowerCase()]).size===3)formulas.push({result:m[1],left:m[2],op:m[3],right:m[4],page:p.page,source:m[0]})}}
+ for(const p of doc.pages){const re=/\b([A-Za-z])\s*=\s*([A-Za-z])\s*([×*\/+＋-])\s*([A-Za-z])\b/g;let m;while((m=re.exec(p.text))!==null){if(new Set([m[1].toLowerCase(),m[2].toLowerCase(),m[4].toLowerCase()]).size===3)formulas.push({result:m[1],left:m[2],op:m[3],right:m[4],page:p.page,source:m[0]})}}
  for(const f of formulas.slice(0,2)){const y=2+Math.floor(Math.random()*8);let x=2+Math.floor(Math.random()*8);if(f.op==='/')x*=y;const symbol=f.op==='*'?'×':f.op==='＋'?'+':f.op;const value=f.op==='/'?x/y:f.op==='×'||f.op==='*'?x*y:f.op==='+'||f.op==='＋'?x+y:x-y;
   qs.push({type:'calc',prompt:'Application guidée de la formule',body:'Le document donne la relation '+f.source+'. Avec '+f.left+' = '+x+' et '+f.right+' = '+y+', calcule '+f.result+'. Présente la formule, le remplacement des valeurs et le résultat.',answer:String(value),explanation:'1. Formule de départ : '+f.result+' = '+f.left+' '+symbol+' '+f.right+'. 2. Remplacement : '+f.result+' = '+x+' '+symbol+' '+y+'. 3. Calcul : '+f.result+' = '+value+'.',page:f.page,source:f.source});
  }
