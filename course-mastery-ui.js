@@ -2,6 +2,7 @@
 (()=>{
 'use strict';
 const expansions=window.CURRICULUM_EXPANSIONS||{};
+if(lessons.enscient&&!lessons['ens-scient'])lessons['ens-scient']=lessons.enscient;
 const originalExtra=extraCourseNotions;
 extraCourseNotions=function(subject,chapter){
  const base=originalExtra(subject,chapter)||[];
