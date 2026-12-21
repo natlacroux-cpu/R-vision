@@ -40,8 +40,7 @@ courseVersions=function(s,chapter,lesson,docs){
  const mastered=data.masteredNotions?.[keyFor(s.id,chapter)]||[];
  if(mastered.length){
   const block='\n\n## Notions que tu as su expliquer\n'+mastered.map(x=>'### '+x.term+'\nDéfinition de référence : '+x.definition+'\nTa formulation : '+x.answer).join('\n\n');
-  if(versions[0])versions[0].body+=block;
-  if(versions[1])versions[1].body+=block;
+  versions.forEach(v=>{v.body+=block});
  }
  return versions;
 };
