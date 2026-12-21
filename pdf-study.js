@@ -161,7 +161,7 @@ function webResearchLinks(question,doc){
  return '<div class="pdf-web-fallback"><h5>Compléter avec des sources externes</h5><p>Ces recherches ouvrent des résultats web filtrés. Privilégie les sites publics, universitaires et les publications scientifiques ; vérifie l’auteur et la date.</p><div>'+targets.map(([label,term])=>'<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q='+encodeURIComponent(term)+'">'+esc(label)+' ↗</a>').join('')+'</div><small>La recherche externe s’ouvre dans un nouvel onglet : le site ne prétend pas avoir lu ni vérifié automatiquement les pages obtenues.</small></div>';
 }
 function renderMindmap(doc,content){
- const lines=(doc.pages||[]).flatMap(p=>String(p.text||'').split(/\\n+/).map(s=>({text:s.trim(),page:p.page}))).filter(x=>x.text.length>3&&!/^\\[Page/.test(x.text));
+ const lines=(doc.pages||[]).flatMap(p=>String(p.text||'').split(/\n+/).map(s=>({text:s.trim(),page:p.page}))).filter(x=>x.text.length>3&&!/^\[Page/.test(x.text));
  const headings=lines.filter(x=>x.text.length<85&&(/^[0-9IVX]+[.) -]/i.test(x.text)||/^(chapitre|partie|I\.|II\.|III\.|A\.|B\.)/i.test(x.text)));
  const pool=sentences(doc).filter(x=>x.text.length>65);
  const used=new Set();let branches=headings.slice(0,7).map(h=>({title:h.text.replace(/^[0-9IVX]+[.) -]*/i,''),page:h.page,items:[]}));
