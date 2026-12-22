@@ -71,4 +71,6 @@ renderHome=function(){originalHome();const p=getProfile();const node=document.cr
 const oldRenderLesson=renderLesson;
 renderLesson=function(s,c){oldRenderLesson(s,c);const content=chapterContent(s,c);if(!content)return;const app=$('#app');if(!app||app.querySelector('.library-lesson-link'))return;const el=document.createElement('div');el.className='library-lesson-link';el.innerHTML='<p>Retrouve aussi ce chapitre dans la bibliothèque scolaire avec ses trois formats.</p><button class="secondary">Ouvrir dans la bibliothèque</button>';el.querySelector('button').addEventListener('click',()=>{data.librarySelection={subject:s.id,chapter:c};data.libraryTab='complete';save();location.hash='#library'});app.append(el)};
 window.CapSchoolLibrary={levels:LEVELS,subjects:SUBJECTS,render:renderLibrary};
+window.addEventListener('hashchange',()=>{if((location.hash||'').split('?')[0]==='#library')renderLibrary()});
+if((location.hash||'#home').split('?')[0]==='#library')renderLibrary();else if((location.hash||'#home').split('?')[0]==='#home')renderHome();
 })();
