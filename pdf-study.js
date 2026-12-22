@@ -170,4 +170,5 @@ function handleWorkspaceClick(e){const open=e.target.closest('[data-open]');if(o
 function updateScore(){const box=$('#pdf-workspace'),done=box.querySelectorAll('[data-question][data-done]').length,total=box._quiz.length;$('#pdf-score').textContent=done+' / '+total+' traitées'}
 document.addEventListener('click',e=>{if(e.target.closest('#pdf-course-tab')){e.preventDefault();renderLibrary();return}if(e.target.closest('#pdf-library'))handleWorkspaceClick(e)});
 const observer=new MutationObserver(()=>{const info=routeInfo();if(info)injectTab()});observer.observe(document.documentElement,{childList:true,subtree:true});window.addEventListener('hashchange',()=>setTimeout(injectTab,80));setTimeout(injectTab,300);
+window.PDFStudy={getDocuments:async(subject,chapter)=>{const docs=(await allDocs()).filter(d=>d.subject===subject);return chapter?docs.filter(d=>d.theme===chapter):docs}};
 })();
