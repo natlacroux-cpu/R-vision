@@ -33,7 +33,7 @@ function chapterContent(s,c){
  const packLesson=window.CAP_SCHOOL_PACKS?.[level]?.[s.name]?.find(x=>x[0]===c)?.[1];
  const l=packLesson||lessons[s.id]?.[c]||window.CURRICULUM_CARDS?.[s.id]?.[c];
  if(!l)return null;
- const docs=window.PDFStudy?.getDocuments?window.PDFStudy.getDocuments(s.id,c):[];
+ const docs=typeof docsFor==='function'?docsFor(s.id,c):[];
  let versions=typeof courseVersions==='function'?courseVersions(s,c,l,docs):[];
  const objectives=l.objectives||['Comprendre les notions et le vocabulaire du chapitre.','Savoir expliquer les mécanismes avec ses propres mots.','Appliquer la méthode à un exercice nouveau.'];
  const parts=l.parts||['Situer la notion dans le chapitre et identifier la question à laquelle elle répond.','Repérer les éléments essentiels et expliquer leurs relations.','Utiliser le vocabulaire précis et relier la notion à une situation concrète.'];
@@ -81,10 +81,11 @@ function renderLibrary(){
 function toggle(arr,key){const i=arr.indexOf(key);if(i>=0)arr.splice(i,1);else arr.push(key);save();renderLibrary()}
 function renderContent(content,tab,s,c){
  if(tab==='practice')return '<section class="library-practice"><h3>Entraînement du chapitre</h3><p>Choisis un format : QCM, texte à trous, questions ouvertes ou contrôle blanc.</p><div class="library-practice-modes"><button data-practice-mode="qcm">QCM</button><button data-practice-mode="blanks">Textes à trous</button><button data-practice-mode="open">Questions ouvertes</button><button data-practice-mode="exam">Contrôle blanc</button></div><div id="libraryPractice"></div></section>';
+ if(tab==='compare'&&content.documents?.length)return '<section class="library-compare"><article><h3>Cours de la bibliothèque</h3>'+formatText(content.complete)+'</article><article><h3>Mon cours importé : '+escLib(content.documents[0].name)+'</h3>'+formatText(content.documents[0].text||"Aucun texte extrait.")+'</article></section>';
  if(tab==='ask')return '<section class="library-ask"><h3>Une question sur ce cours ?</h3><p>La recherche retrouve les passages les plus proches dans le cours sélectionné. Elle ne génère pas encore une réponse par IA.</p><textarea id="libraryQuestion" rows="3" placeholder="Ex. Explique-moi cette formule avec un exemple…"></textarea><button class="primary" id="libraryAskButton">Rechercher dans le cours</button><div id="libraryAnswer"></div></section>';
  const text=tab==='revision'?content.revision:tab==='express'?content.express:content.complete;
  const key=s.id+'|'+c;
- return '<article class="library-reading" data-reading-key="'+escLib(key)+'">'+formatText(text)+'</article>'+(content.documents?.length?'<aside class="library-linked-docs"><strong>Documents de cours associés</strong><p>'+content.documents.map(d=>escLib(d.name)).join(' · ')+'</p><small>Ces documents importés restent enregistrés localement dans ta bibliothèque PDF.</small></aside>':'')+'<div class="library-export"><button class="secondary" id="libExport">Exporter cette fiche en .txt</button></div>';
+ return '<article class="library-reading" data-reading-key="'+escLib(key)+'">'+formatText(text)+'</article>'+(content.documents?.length?'<aside class="library-linked-docs"><strong>Documents de cours associés</strong><p>'+content.documents.map(d=>escLib(d.name)).join(' · ')+'</p><small>Ces documents importés restent enregistrés localement. Utilise l’onglet « Comparer avec mon cours » pour les confronter au cours de la bibliothèque.</small></aside>':'')+'<div class="library-export"><button class="secondary" id="libExport">Exporter cette fiche en .txt</button></div>';
 }
 function formatText(text){return String(text).split(/\n/).map(line=>{const t=escLib(line);if(/^### /.test(line))return '<h4>'+t.slice(4)+'</h4>';if(/^## /.test(line))return '<h3>'+t.slice(3)+'</h3>';if(/^# /.test(line))return '<h2>'+t.slice(2)+'</h2>';if(/^• /.test(line)||/^- /.test(line))return '<p class="library-bullet">'+t+'</p>';if(/^\d+\. /.test(line))return '<p class="library-step">'+t+'</p>';if(/^\*\*/.test(line))return '<p><strong>'+t.replace(/^\*\*|\*\*$/g,'')+'</strong></p>';return t?'<p>'+t+'</p>':''}).join('')}
 function exportText(text,name){const blob=new Blob([text],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=slug(name)+'.txt';a.click();URL.revokeObjectURL(url)}
