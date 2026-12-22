@@ -34,7 +34,7 @@ function chapterContent(s,c){
  const packLesson=window.CAP_SCHOOL_PACKS?.[level]?.[s.name]?.find(x=>x[0]===c)?.[1];
  const l=packLesson||lessons[s.id]?.[c]||window.CURRICULUM_CARDS?.[s.id]?.[c];
  if(!l)return null;
- const docs=typeof docsFor==='function'?docsFor(s.id,c):[];
+ const libKey=courseKey(s,c,level);const docs=[...(typeof docsFor==='function'?docsFor(s.id,c):[]),...(data.libraryPdfDocs?.[libKey]||[])];
  let versions=typeof courseVersions==='function'?courseVersions(s,c,l,docs):[];
  const objectives=l.objectives||['Comprendre les notions et le vocabulaire du chapitre.','Savoir expliquer les mécanismes avec ses propres mots.','Appliquer la méthode à un exercice nouveau.'];
  const parts=l.parts||['Situer la notion dans le chapitre et identifier la question à laquelle elle répond.','Repérer les éléments essentiels et expliquer leurs relations.','Utiliser le vocabulaire précis et relier la notion à une situation concrète.'];
@@ -75,6 +75,7 @@ function renderLibrary(){
  $('#libExport')?.addEventListener('click',()=>exportText(content[tab]||content.complete,c));
  if(content&&tab==='ask')wireAsk(content);
  if(content&&tab==='practice')wirePractice(content,s,c);
+ if(content&&window.PDFStudy?.getDocuments){data.libraryPdfLoaded=data.libraryPdfLoaded||{};if(!data.libraryPdfLoaded[key]){data.libraryPdfLoaded[key]=true;window.PDFStudy.getDocuments(s.id,c).then(docs=>{data.libraryPdfDocs=data.libraryPdfDocs||{};data.libraryPdfDocs[key]=docs||[];save();if(getProfile().level===level&&data.librarySelection?.subject===s.id&&data.librarySelection?.chapter===c)renderLibrary()}).catch(()=>{})}}
  document.querySelectorAll('[data-open-fav]').forEach(b=>b.addEventListener('click',()=>{const [grade,rest]=b.dataset.openFav.includes('::')?b.dataset.openFav.split('::'):[p.level,b.dataset.openFav], [sid,ch]=rest.split('|');p.level=grade;const target=levelSubjects(grade).find(x=>x.id===sid);if(target){data.librarySelection={subject:sid,chapter:ch};data.libraryTab='complete';save();renderLibrary()}}));
  if(readingScrollHandler)window.removeEventListener('scroll',readingScrollHandler);
  if(content&&['complete','revision','express'].includes(tab)){lib.positions=lib.positions||{};const rk=key,restore=lib.positions[rk]||0;requestAnimationFrame(()=>window.scrollTo(0,restore));readingScrollHandler=()=>{lib.positions[rk]=window.scrollY;save()};window.addEventListener('scroll',readingScrollHandler,{passive:true})}else readingScrollHandler=null;
