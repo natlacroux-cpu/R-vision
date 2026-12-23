@@ -31,7 +31,7 @@ let readingScrollHandler=null;
 const available=(level)=>['1re',...Object.keys(window.CAP_SCHOOL_PACKS||{})].includes(level);
 const category=level=>['CP','CE1','CE2','CM1','CM2'].includes(level)?'primary':['6e','5e','4e','3e'].includes(level)?'middle':['2nde','1re','Terminale'].includes(level)?'high':level.includes('professionnelle')||level==='CAP'?'vocational':'higher';
 function levelSubjects(level){
- if(level==='1re')return subjects;
+ if(level==='1re'){const base=[...subjects];if(!base.some(x=>x.id==='francais-bac'))base.push({id:'francais-bac',name:'Français — textes du bac',icon:'📖',kind:'8 dossiers bac',desc:'Analyses, procédés, vocabulaire et entraînements pour les textes du descriptif.',chapters:(window.CAP_FRENCH_BAC_TEXTS||[]).map(x=>x.title)});return base;}
  const pack=window.CAP_SCHOOL_PACKS?.[level];
  if(pack){const existing=Object.entries(pack).map(([name,items])=>({id:'catalog-'+slug(name),name,icon:({Mathématiques:'📐',Français:'📚',Histoire:'🏛️',Géographie:'🗺️',Anglais:'🇬🇧',Espagnol:'🇪🇸',SVT:'🌱','Physique-chimie':'⚗️',SES:'📊',SNT:'💻',Philosophie:'💭'}[name]||'📘'),kind:'Cours intégrés',desc:'Cours et entraînements de '+level,chapters:items.map(x=>x[0])}));const names=new Set(existing.map(x=>x.name));const planned=(SUBJECTS[category(level)]||[]).filter(n=>!names.has(n)).map(name=>({id:'catalog-'+slug(name),name,icon:'📘',kind:'À compléter',desc:'Chapitres en cours de rédaction pour '+level,chapters:[]}));return [...existing,...planned];}
  return (SUBJECTS[category(level)]||[]).map((name,i)=>({id:'catalog-'+slug(name),name,icon:'📘',kind:'Catalogue à compléter',desc:'Contenus à rédiger pour '+level,chapters:[]}));
@@ -41,8 +41,9 @@ function courseKey(s,chapter,level=getProfile().level||'1re'){return level+'::'+
 function slug(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-')}
 function chapterContent(s,c){
  const level=getProfile().level||'1re';
+ const frenchText=s.id==='francais-bac'?(window.CAP_FRENCH_BAC_TEXTS||[]).find(x=>x.title===c):null;
  const packLesson=window.CAP_SCHOOL_PACKS?.[level]?.[s.name]?.find(x=>x[0]===c)?.[1];
- const l=packLesson||lessons[s.id]?.[c]||window.CURRICULUM_CARDS?.[s.id]?.[c];
+ const l=frenchText?{summary:frenchText.context,defs:frenchText.lexicon,method:frenchText.question,example:frenchText.plan.join(' → '),parts:frenchText.analysis,exercises:[{q:'Quelle est la problématique de lecture ?',a:frenchText.question,ex:'Elle guide l’interprétation du texte.'},...frenchText.exercises.map(q=>({q,a:'Réponse à construire à partir de l’extrait exact.',ex:'Appuie-toi sur les procédés et les effets expliqués dans le dossier.'}))]}:packLesson||lessons[s.id]?.[c]||window.CURRICULUM_CARDS?.[s.id]?.[c];
  if(!l)return null;
  const libKey=courseKey(s,c,level);const docs=[...(typeof docsFor==='function'?docsFor(s.id,c):[]),...(data.libraryPdfDocs?.[libKey]||[])];
  let versions=typeof courseVersions==='function'?courseVersions(s,c,l,docs):[];
@@ -60,8 +61,12 @@ function chapterContent(s,c){
  '## À mémoriser',...(l.defs||[]).slice(0,6).map(x=>'• '+x),'• La démarche : '+l.method
  ].join('\n\n'):null;
  let complete=detailed||versions.find(v=>/Cours expliqué|cours complet|cours structuré/i.test(v.title))?.body||('# '+c+'\n\n## Introduction\n'+(l.summary||'')+'\n\n## Définitions\n'+(l.defs||[]).join('\n')+'\n\n## Méthode\n'+(l.method||'')+'\n\n## Exemple\n'+(l.example||''));
+ if(frenchText){complete+='\n\n## Problématique et mouvements\n'+frenchText.question+'\n'+frenchText.plan.map((x,i)=>(i+1)+'. '+x).join('\n')+'\n\n## Analyse des mouvements\n'+frenchText.analysis.map((x,i)=>(i+1)+'. '+x).join('\n')+'\n\n## Procédés à repérer\n'+frenchText.devices.map(x=>'• '+x).join('\n')+'\n\n## Vocabulaire littéraire\n'+frenchText.lexicon.map(x=>'• '+x).join('\n')+'\n\n## Proposition de commentaire rédigé : méthode et paragraphe modèle\n'+frenchText.commentary+'\n\n**Introduction à adapter :** Présenter l’auteur, l’œuvre, le genre et la situation de l’extrait ; formuler la problématique ; annoncer les mouvements.\n\n**Développement :** rédiger un paragraphe par mouvement en suivant la chaîne citation exacte → procédé → effet → interprétation. Les formulations du dossier sont des pistes d’analyse, pas des citations du texte.\n\n**Conclusion à adapter :** répondre à la problématique et ouvrir sur le parcours associé.\n\n## Dissertation : sujet et plan possible\n'+frenchText.dissertation+'\n\n## Grammaire pour l’oral\n'+frenchText.grammar+'\n\n## Citations et précision du texte\nLa banque de citations exactes sera constituée à partir de ton extrait et de ton édition. Je ne fabrique pas de citations ni de numéros de lignes : les formulations de ce dossier sont des analyses, pas des extraits de l’œuvre. Pour les œuvres du domaine public, on pourra enrichir la banque à partir du texte intégral ; pour les œuvres encore protégées, les citations resteront courtes et ciblées.';}
+
  let revision='# '+c+' — fiche de révision\n\n## Idée centrale\n'+(l.summary||'')+'\n\n## Définitions\n'+(l.defs||[]).map(x=>'• '+x).join('\n')+'\n\n## Méthode\n'+(l.method||'')+'\n\n## Exemple repère\n'+(l.example||'');
+ if(frenchText)revision+='\n\n## Problématique\n'+frenchText.question+'\n\n## Mouvements\n'+frenchText.plan.map((x,i)=>(i+1)+'. '+x).join('\n')+'\n\n## Procédés essentiels\n'+frenchText.devices.slice(0,6).map(x=>'• '+x).join('\n')+'\n\n## Commentaire / dissertation\n'+frenchText.commentary+'\n'+frenchText.dissertation+'\n\n## Grammaire\n'+frenchText.grammar;
  let express='# '+c+' — fiche express\n\n'+(l.summary||'')+'\n\n**À savoir :**\n'+(l.defs||[]).slice(0,4).map(x=>'• '+x).join('\n')+'\n\n**Méthode :** '+(l.method||'')+'\n\n**Exemple :** '+(l.example||'');
+ if(frenchText)express+='\n\n**Problématique :** '+frenchText.question+'\n\n**Mouvements :** '+frenchText.plan.join(' / ')+'\n\n**Réflexe bac :** citation exacte → procédé → effet → interprétation.';
  return {lesson:l,complete,revision,express,versions,exercises:l.exercises||[],documents:docs};
 }
 function renderLibrary(){
